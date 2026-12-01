@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@500;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style id="css">
 /* Palette: night ink, foil rarity colours. Layout idea: a hero of three numbers, then a swipeable deck of collectible queue cards. */
 :root {
@@ -163,6 +164,7 @@ h1 .foil {
 .brow .bar i { background: var(--c); }
 .bdone .bt { color: var(--muted); text-decoration: line-through; }
 .bnote { -webkit-line-clamp: 4; }
+.conflict { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -172,11 +174,20 @@ h1 .foil {
 (function () {
   'use strict';
   var state = JSON.parse(document.getElementById('state').textContent);
+  /* === CONFIG === Supabase. Залиш обидва порожніми, щоб працювати лише на цьому пристрої. */
+  var SB_URL = 'https://kxztkkvsdioiplpoglnh.supabase.co';
+  var SB_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
   var LSK = 'moya-koloda-v1';
+  function fix(st) {
+    if (st.budget == null) st.budget = 0;
+    if (!st.paydays) st.paydays = [];
+    st.order.forEach(function (id) { var c = st.cards[id]; if (c.big === undefined) c.big = c.price >= 50000; });
+    return st;
+  }
   try { var rawSaved = localStorage.getItem(LSK); if (rawSaved) { var st2 = JSON.parse(rawSaved); if (st2 && st2.order && st2.cards) state = st2; } } catch (e) {}
-  if (state.budget == null) state.budget = 0;
-  state.order.forEach(function (id) { var c = state.cards[id]; if (c.big === undefined) c.big = c.price >= 50000; });
+  fix(state);
   var view = 'deck', dragMoved = false;
+  var sb = null, user = null, rev = 0, cloudReady = false, conflict = false, saving = false, again = false;
   var HEAD = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>Моя колода</title>\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@500;700&display=swap">\n';
   var TIERS = [
     { max: 5000, key: 'common', name: 'Звичайна' },
@@ -231,9 +242,81 @@ h1 .foil {
   function flush() {
     if (!dirty) return Promise.resolve();
     dirty = false;
-    try { localStorage.setItem(LSK, JSON.stringify(state)); setNotice('Збережено на цьому пристрої'); return Promise.resolve(); } catch (e) {}
-    if (!artifactCap) { setNotice('Збереження недоступне в цьому вікні, зміни живуть до перезавантаження.'); return Promise.resolve(); }
-    return artifactCap.publish(buildDoc()).catch(function () { setNotice('Не вдалося зберегти. Спробуй ще раз.'); });
+    try { localStorage.setItem(LSK, JSON.stringify(state)); } catch (e) {}
+    if (!(sb && user)) { setNotice('Збережено на цьому пристрої'); return Promise.resolve(); }
+    if (!cloudReady) { setNotice('Хмара не підключена, збережено лише на цьому пристрої'); return Promise.resolve(); }
+    if (conflict) return Promise.resolve();
+    if (saving) { again = true; return Promise.resolve(); }
+    saving = true; setNotice('Зберігаю…');
+    return sb.from('koloda_state').update({ data: state, rev: rev + 1, updated_at: new Date().toISOString() })
+      .eq('user_id', user.id).eq('rev', rev).select('rev')
+      .then(function (r) {
+        if (r.error) { dirty = true; setNotice('Не збережено в хмарі: ' + r.error.message); return; }
+        if (!r.data || !r.data.length) { conflict = true; showConflict(); return; }
+        rev = r.data[0].rev; setNotice('Збережено в хмарі');
+      })
+      .catch(function () { dirty = true; setNotice('Немає зв’язку. Збережено на цьому пристрої, відправлю в хмару при наступній зміні.'); })
+      .then(function () { saving = false; if (again) { again = false; dirty = true; flush(); } });
+  }
+  function showConflict() {
+    var n = document.getElementById('notice'); if (!n) return;
+    n.replaceChildren(
+      h('div', { text: 'Дані в хмарі змінились на іншому пристрої. Обери, які лишити.' }),
+      h('div', { class: 'actions conflict' },
+        h('button', { class: 'btn', type: 'button', text: 'Взяти з хмари', onclick: function () { conflict = false; loadCloud(); } }),
+        h('button', { class: 'btn', type: 'button', text: 'Перезаписати хмару моїм', onclick: function () {
+          sb.from('koloda_state').select('rev').eq('user_id', user.id).maybeSingle().then(function (r) {
+            if (r.error || !r.data) { setNotice('Не вдалося: ' + (r.error ? r.error.message : 'запису немає')); return; }
+            rev = r.data.rev || 0; conflict = false; dirty = true; flush();
+          });
+        } })));
+  }
+  function loadCloud() {
+    sb.from('koloda_state').select('data,rev').eq('user_id', user.id).maybeSingle().then(function (r) {
+      if (r.error) { render(); setNotice('Не вдалося завантажити з хмари: ' + r.error.message + '. Працюю локально, у хмару не пишу.'); return; }
+      if (r.data && r.data.data && r.data.data.order && r.data.data.cards) {
+        state = fix(r.data.data); rev = r.data.rev || 0; cloudReady = true;
+        try { localStorage.setItem(LSK, JSON.stringify(state)); } catch (e) {}
+        render(); setNotice('Завантажено з хмари');
+      } else {
+        sb.from('koloda_state').insert({ user_id: user.id, data: state, rev: 1 }).then(function (r2) {
+          if (r2.error) { render(); setNotice('Не вдалося створити запис у хмарі: ' + r2.error.message); return; }
+          rev = 1; cloudReady = true; render(); setNotice('Збережено в хмарі');
+        });
+      }
+    }).catch(function () { render(); setNotice('Хмара недоступна. Працюю локально.'); });
+  }
+  function showGate() {
+    var email = h('input', { class: 'field', id: 'g-e', type: 'email', autocomplete: 'email', 'aria-label': 'Пошта' });
+    var pass = h('input', { class: 'field', id: 'g-p', type: 'password', autocomplete: 'current-password', 'aria-label': 'Пароль' });
+    var err = h('div', { class: 'notice', role: 'alert' });
+    function go(signup) {
+      err.textContent = '';
+      var call = signup ? sb.auth.signUp({ email: email.value, password: pass.value }) : sb.auth.signInWithPassword({ email: email.value, password: pass.value });
+      call.then(function (r) {
+        if (r.error) { err.textContent = r.error.message; return; }
+        if (!r.data.session) { err.textContent = 'Підтверди пошту за листом і увійди.'; return; }
+        user = r.data.session.user; loadCloud();
+      });
+    }
+    pass.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(false); });
+    document.getElementById('app').replaceChildren(h('div', { class: 'wrap' },
+      h('div', { class: 'eyebrow', text: 'Вхід' }),
+      h('h1', null, 'Моя ', h('span', { class: 'foil', text: 'колода' })),
+      h('div', { class: 'pay' },
+        h('div', { class: 'grow' }, h('label', { for: 'g-e', text: 'Пошта' }), email),
+        h('div', { class: 'grow' }, h('label', { for: 'g-p', text: 'Пароль' }), pass),
+        h('button', { class: 'go', type: 'button', text: 'Увійти', onclick: function () { go(false); } }),
+        h('button', { class: 'btn', type: 'button', text: 'Створити акаунт', onclick: function () { go(true); } })),
+      err,
+      h('button', { class: 'tab', type: 'button', text: 'Працювати без входу (лише на цьому пристрої)', onclick: function () { render(); } })));
+  }
+  function boot() {
+    if (!SB_URL || !SB_KEY || !window.supabase) { render(); setNotice(SB_URL && !window.supabase ? 'Хмара недоступна (немає інтернету?). Працюю локально.' : ''); return; }
+    sb = window.supabase.createClient(SB_URL, SB_KEY);
+    sb.auth.getSession().then(function (r) {
+      if (r.data && r.data.session) { user = r.data.session.user; loadCloud(); } else showGate();
+    }).catch(function () { render(); setNotice('Хмара недоступна. Працюю локально.'); });
   }
 
   function toggleDone(id) {
@@ -433,7 +516,8 @@ h1 .foil {
       app.replaceChildren(h('div', { class: 'wrap' },
         h('div', { class: 'eyebrow', text: 'Довгі накопичення' }),
         h('h1', null, 'Великі ', h('span', { class: 'foil', text: 'цілі' })),
-        tabs, budgetBlock(), viewBig(), h('div', { class: 'notice', id: 'notice', role: 'status' })));
+        tabs, budgetBlock(), viewBig(), h('div', { class: 'notice', id: 'notice', role: 'status' }), signOutLink()));
+      if (conflict) showConflict();
       return;
     }
     var root = h('div', { class: 'wrap' },
@@ -457,9 +541,11 @@ h1 .foil {
           h('button', { class: 'btn', type: 'button', text: 'Назад', onclick: function () { scrollDeck(-1); } }),
           h('button', { class: 'btn', type: 'button', text: 'Далі', onclick: function () { scrollDeck(1); } }))),
       deck,
-      h('div', { class: 'notice', id: 'notice', role: 'status' }));
+      h('div', { class: 'notice', id: 'notice', role: 'status' }),
+      signOutLink());
 
     app.replaceChildren(root);
+    if (conflict) showConflict();
     enableDrag(deck);
     deck.scrollLeft = sl;
     if (focusId) {
@@ -535,6 +621,10 @@ h1 .foil {
     document.addEventListener('touchmove', function (e) { if (dragState && dragState.on) e.preventDefault(); }, { passive: false });
   }
 
+  function signOutLink() {
+    if (!(sb && user)) return null;
+    return h('button', { class: 'tab', type: 'button', text: 'Вийти', onclick: function () { flush().then(function () { return sb.auth.signOut(); }).then(function () { location.reload(); }); } });
+  }
   function plural(n, a, b, c) { var m = n % 100, k = n % 10; return (m >= 11 && m <= 14) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; }
   var MONTHS_G = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
   function budgetBlock() {
@@ -596,7 +686,7 @@ h1 .foil {
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
   window.addEventListener('pagehide', function () { flush(); });
 
-  render();
+  boot();
   if (window.claude && typeof window.claude.use === 'function') {
     window.claude.use('artifact').then(function (c) { artifactCap = c; }).catch(function () {});
   }
