@@ -67,8 +67,8 @@ button:focus-visible,[role=button]:focus-visible,input:focus-visible{outline:3px
 .verdict{min-height:18px;padding:0 0 8px;font-size:11px;letter-spacing:.1em;font-weight:600;color:var(--red)}
 .certs{display:grid;gap:18px;margin-top:16px}
 .cert{border:3px solid var(--ink);padding:5px;background:var(--alt);cursor:pointer;position:relative}
-.cert-in{border:1px solid var(--ink);padding:14px;position:relative;overflow:hidden}
-.cn{font-size:28px;line-height:1.05;margin-top:6px}.ca{font-size:19px;color:var(--red);margin:4px 0 12px}
+.cert-in{border:1px solid var(--ink);padding:14px;position:relative;overflow:hidden;display:flex;gap:14px;align-items:stretch}.gt{flex:none;display:flex;align-items:center}.gb{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}.note{margin-top:-6px;margin-bottom:8px;font-style:italic}.pad{padding:16px 0}
+.cn{font-size:26px;line-height:1.05;margin-top:4px}.ca{font-size:19px;color:var(--red);margin:4px 0 12px}
 .pbar{height:9px;border:1.5px solid var(--ink)}.pbar i{display:block;height:100%;background:var(--ink)}.pbar.dash{border-style:dashed}
 .cert-f{display:flex;justify-content:space-between;margin-top:8px;font-size:10px;letter-spacing:.14em;font-weight:600;align-items:baseline}.cert-f .serif{font-size:16px}
 .seal{position:absolute;right:12px;top:12px;width:84px;height:84px;border:3px solid var(--red);border-radius:50%;color:var(--red);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;letter-spacing:.12em;transform:rotate(-14deg);box-shadow:inset 0 0 0 5px var(--alt),inset 0 0 0 6px var(--red);animation:seal .6s cubic-bezier(.2,1.6,.4,1)}
@@ -82,7 +82,7 @@ button:focus-visible,[role=button]:focus-visible,input:focus-visible{outline:3px
 .map svg{display:block}
 .waitbox{margin-top:16px;border:2px dashed var(--mute);padding:12px}
 .wrow{display:flex;justify-content:space-between;width:100%;padding:10px 0;border-bottom:1px dotted var(--mute);min-height:44px}
-.nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;min-height:56px;text-align:center}
 .nav b{font-size:17px}.nav span{font-size:8px;letter-spacing:.12em;font-weight:600}
 .nav button.on{background:var(--ink);color:var(--inv)}
@@ -107,6 +107,34 @@ button:focus-visible,[role=button]:focus-visible,input:focus-visible{outline:3px
 .p-btn:disabled{opacity:.4}.p-btn.ghost{border-style:solid;border-width:1.5px}
 .in.lt{color:var(--bg);border-bottom-color:var(--bg);text-align:center;font-size:20px}.in.lt::placeholder{color:var(--bg);opacity:.6}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.big-btn{margin-top:14px;padding:18px}
+.pv{margin-top:16px;border-top:2px solid var(--ink);min-height:40px;padding-top:6px}
+.pv-r{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px dotted var(--ink)}.pv-r b{font-size:18px;color:var(--red)}
+.seal{right:8px;top:8px;width:72px;height:72px;font-size:9px}
+@media (min-width:900px){
+  .wrap{max-width:1120px;padding:20px 40px 60px}
+  .top{padding:10px 0}
+  .nav{position:static;max-width:none;display:grid;grid-template-columns:repeat(4,1fr);border:0;border-bottom:1px solid var(--ink);padding:0;margin:0}
+  .nav button{flex-direction:row;justify-content:center;gap:10px;min-height:48px;padding:8px 0}
+  .nav b{font-size:18px}.nav span{font-size:11px;letter-spacing:.2em}
+  .mast{font-size:84px;margin:22px 0 4px}
+  .split{display:grid;grid-template-columns:minmax(340px,400px) 1fr;gap:56px;align-items:start;padding-top:32px}
+  .split .side{position:sticky;top:20px}
+  .split .main{min-width:0}
+  .hero{font-size:96px}.hero.xl{font-size:132px}
+  .ttl{font-size:56px}
+  .big{font-size:36px}
+  .certs{grid-template-columns:repeat(2,1fr);gap:22px;margin-top:0}
+  .tubes{grid-template-columns:repeat(4,1fr)}
+  .map{max-width:520px;margin-left:auto;margin-right:auto}
+  .list{margin-top:0}
+  .row:hover,.cert:hover{background:var(--alt)}
+  .sheet{bottom:auto;top:50%;transform:translateY(-50%);max-width:480px;border:4px solid var(--ink);animation:fade .2s ease-out}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .link{margin-top:40px}
+  .quote{text-align:left}
+}
 </style>
 </head>
 <body>
@@ -238,15 +266,17 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
   function loanPayer(l) { return l.payer === 'dad' && state.dad ? 'dad' : 'me'; }
   function loansMe() { return state.loans.reduce(function (a, l) { return a + (loanPayer(l) === 'me' ? l.bal : 0); }, 0); }
   function debtTotal() { return state.loans.reduce(function (a, l) { return a + l.bal; }, 0); }
-  function savedTotal() { return state.items.reduce(function (a, i) { return a + (i.vault && i.payer === 'me' && i.cur !== 'USD' ? i.saved || 0 : 0); }, 0); }
+  function isGoal(i) { return i.kind !== 'loans' && (i.big || i.vault); }
+  function savedTotal() { return state.items.reduce(function (a, i) { return a + (isGoal(i) && i.payer === 'me' && i.cur !== 'USD' ? i.saved || 0 : 0); }, 0); }
   function rem(it) { return it.kind === 'loans' ? loansMe() : Math.max(0, (it.cost || 0) - (it.saved || 0)); }
   function myQueue() {
     return state.items.filter(function (i) {
       if (i.done) return false;
       if (i.kind === 'loans') return loansMe() > 0;
-      return i.payer === 'me' && i.cost > 0;
+      return i.payer === 'me' && i.cost > 0 && rem(i) > 0;
     });
   }
+  function queueRest() { return myQueue().reduce(function (a, i) { return a + rem(i); }, 0); }
   function etas() {
     var map = {}, cum = 0, free = state.free, last = null;
     myQueue().forEach(function (i) {
@@ -258,38 +288,38 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
     return { map: map, end: last };
   }
   function lotStatuses() {
-    var out = [], blocker = null, left = state.free, now = Date.now();
-    state.items.forEach(function (i) {
-      if (i.done || i.kind === 'loans') {
-        if (i.kind === 'loans' && loansMe() > 0 && !blocker) blocker = 'Кредити';
-        return;
-      }
-      var isLot = !i.big && !i.vault && i.payer === 'me';
-      if (!isLot) { if (i.payer === 'me' && i.cost > 0 && !blocker) blocker = i.name; return; }
-      var r = rem(i), st, kind;
+    var e = etas(), now = Date.now();
+    return state.items.filter(function (i) { return !i.done && i.kind !== 'loans' && !isGoal(i) && i.payer === 'me'; }).map(function (i) {
+      var st, kind;
       if (!i.cost) { st = 'ВПИШИ ЦІНУ'; kind = 'no'; }
-      else if (blocker) { st = 'ПІСЛЯ: ' + blocker.toUpperCase(); kind = 'no'; }
-      else if (r > state.free) { st = 'НЕ ВИСТАЧАЄ'; kind = 'no'; }
-      else if (r > left) { st = 'НАСТУПНА ЗП'; kind = 'no'; }
-      else {
-        left -= r;
+      else if (rem(i) === 0) {
         var hrs = i.cost >= 3000 && i.wait ? Math.ceil((i.wait + 48 * 3600000 - now) / 3600000) : 0;
-        if (hrs > 0) { st = 'ЧЕКАЄ ' + hrs + ' ГОД'; kind = 'wait'; }
-        else { st = 'ДОСТУПНО'; kind = 'ok'; }
+        if (hrs > 0) { st = 'ЧЕКАЄ ' + hrs + ' ГОД'; kind = 'wait'; } else { st = 'МОЖНА КУПИТИ'; kind = 'ok'; }
       }
-      out.push({ it: i, st: st, kind: kind });
+      else if (e.map[i.id]) { st = 'ЗП ' + e.map[i.id].zp + ' · ' + e.map[i.id].label.toUpperCase(); kind = 'no'; }
+      else { st = 'ВПИШИ ВІЛЬНІ'; kind = 'no'; }
+      return { it: i, st: st, kind: kind };
     });
-    return out;
   }
-  function firstBlocker() {
-    var b = null;
-    state.items.some(function (i) {
-      if (i.done) return false;
-      if (i.kind === 'loans') { if (loansMe() > 0) { b = 'Кредити'; return true; } return false; }
-      if (i.payer === 'me' && i.cost > 0 && (i.big || i.vault)) { b = i.name; return true; }
-      return false;
+  function paydownLoans(amount) {
+    var left = amount;
+    state.loans.filter(function (l) { return loanPayer(l) === 'me'; }).sort(function (a, b) { return (b.rate || 0) - (a.rate || 0); }).forEach(function (l) {
+      var x = Math.min(l.bal, left); l.bal -= x; left -= x;
     });
-    return b;
+  }
+  function allocate(amount, apply) {
+    var left = amount, lines = [];
+    state.items.forEach(function (i) {
+      if (left <= 0 || i.done) return;
+      if (i.kind === 'loans') {
+        var r = loansMe(), x = Math.min(r, left);
+        if (x > 0) { lines.push(['Кредити', x]); if (apply) paydownLoans(x); left -= x; }
+      } else if (i.payer === 'me' && i.cost > 0) {
+        var r2 = rem(i), x2 = Math.min(r2, left);
+        if (x2 > 0) { lines.push([i.name || 'Без назви', x2]); if (apply) i.saved = (i.saved || 0) + x2; left -= x2; }
+      }
+    });
+    return { lines: lines, left: left };
   }
 
   /* ---------- widgets ---------- */
@@ -391,8 +421,7 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
       field('Вже відкладено', numInput(function () { return it.saved; }, function (v) { it.saved = v; }, '0')),
       h('div', { class: 'fld' }, h('span', { class: 'lbl', text: 'Хто платить' }), seg([['me', 'Я'], ['dad', 'Тато'], ['parents', 'Батьки']], it.payer, function (v) { it.payer = v; })),
       field('Чому / нотатка', txtInput(function () { return it.note; }, function (v) { it.note = v; }, 'необов’язково')),
-      check('Великий план', function () { return it.big; }, function (v) { it.big = v; }),
-      check('Показувати в сейфі', function () { return it.vault; }, function (v) { it.vault = v; }),
+      check('Це ціль (показувати в «Цілях»)', function () { return isGoal(it); }, function (v) { it.big = v; it.vault = v; }),
       h('div', { class: 'row2' },
         h('button', { class: 'btn', type: 'button', text: '▲ РАНІШЕ', onclick: function () { moveItem(it, -1); closeSheet(); } }),
         h('button', { class: 'btn', type: 'button', text: '▼ ПІЗНІШЕ', onclick: function () { moveItem(it, 1); closeSheet(); } })));
@@ -428,15 +457,32 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
     openSheet(l.name || 'Кредит', body);
   }
   function moneySheet() {
-    openSheet('Гроші на місяць', h('div', { class: 'sheet-b' },
-      field('Вільно щомісяця', numInput(function () { return state.free; }, function (v) { state.free = v; }, '0')),
-      field('З них Fun Money (друзі, кіно)', numInput(function () { return state.fun; }, function (v) { state.fun = v; }, '0')),
+    openSheet('Вільно щомісяця', h('div', { class: 'sheet-b' },
+      field('Скільки, грн', numInput(function () { return state.free; }, function (v) { state.free = v; }, '0')),
       h('button', { class: 'btn solid', type: 'button', text: 'ГОТОВО', onclick: function () { closeSheet(); } })));
   }
   function addItem(o) {
     var it = mk(nid(), '', 0, o);
     state.items.push(it);
     itemSheet(it);
+  }
+
+  function paydaySheet() {
+    var amt = state.free;
+    var prev = h('div', { class: 'pv', role: 'status' });
+    function draw() {
+      var r = allocate(amt, false);
+      prev.replaceChildren.apply(prev, r.lines.slice(0, 5).map(function (l) {
+        return h('div', { class: 'pv-r' }, h('span', { text: l[0] }), h('b', { class: 'serif', text: '+' + fmt(l[1]) }));
+      }).concat(r.lines.length > 5 ? [h('div', { class: 'mute sm', text: 'і ще ' + (r.lines.length - 5) })] : [], r.left > 0 ? [h('div', { class: 'mute sm', text: 'Лишається вільними: ' + fmt(r.left) })] : []));
+      if (!r.lines.length) prev.textContent = 'Черга порожня';
+    }
+    var inp = numInput(function () { return amt; }, function (v) { amt = v; draw(); }, '0');
+    draw();
+    openSheet('Зарплата прийшла', h('div', { class: 'sheet-b' }, field('Скільки йде в чергу, грн', inp), prev,
+      h('button', { class: 'btn solid', type: 'button', text: 'РОЗКЛАСТИ', onclick: function () {
+        allocate(amt, true); state.lastPay = Date.now(); closeSheet(); stamp('ЗАРАХОВАНО');
+      } })));
   }
 
   /* ---------- panic ---------- */
@@ -491,21 +537,27 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
   function hero(n, cls) {
     return h('div', { class: 'hero serif ' + (cls || ''), 'data-count': String(n), text: fmt(n) });
   }
+  function split(side, main, cls) {
+    return h('div', { class: 'view split ' + (cls || '') }, h('div', { class: 'side' }, side), h('div', { class: 'main' }, main));
+  }
 
   function viewHome() {
     var e = etas(), q = myQueue(), next = q[0];
     var q1 = QUOTES[Math.floor(Date.now() / 86400000) % QUOTES.length];
     var nextTxt = next ? (next.kind === 'loans' ? 'Кредити' : next.name) + (e.map[next.id] ? ' · ЗП ' + e.map[next.id].zp : '') : 'Черга порожня';
-    return h('div', { class: 'view' },
-      h('div', { class: 'lbl', text: 'ВІЛЬНО ЦЬОГО МІСЯЦЯ' }),
+    return split([
+      h('div', { class: 'lbl', text: 'ВІЛЬНО ЩОМІСЯЦЯ' }),
       h('button', { class: 'bare', type: 'button', 'aria-label': 'Змінити вільні гроші', onclick: moneySheet }, hero(state.free, 'xl red')),
       h('div', { class: 'two' },
         h('button', { class: 'stat', type: 'button', onclick: function () { go('debt'); } }, h('span', { class: 'lbl', text: 'БОРГ' }), h('span', { class: 'serif big', text: fmt(debtTotal()) })),
-        h('button', { class: 'stat', type: 'button', onclick: function () { go('vault'); } }, h('span', { class: 'lbl', text: 'ВІДКЛАДЕНО' }), h('span', { class: 'serif big', text: fmt(savedTotal()) }))),
-      h('button', { class: 'next', type: 'button', onclick: function () { go('route'); } }, h('span', { class: 'lbl', text: 'ДАЛІ' }), h('span', { class: 'serif', text: nextTxt })),
+        h('button', { class: 'stat', type: 'button', onclick: function () { go('goals'); } }, h('span', { class: 'lbl', text: 'ВІДКЛАДЕНО' }), h('span', { class: 'serif big', text: fmt(savedTotal()) })))
+    ], [
+      h('button', { class: 'next', type: 'button', onclick: function () { go('route'); } }, h('span', { class: 'lbl', text: 'ДАЛІ В ЧЕРЗІ' }), h('span', { class: 'serif', text: nextTxt })),
+      h('button', { class: 'btn solid big-btn', type: 'button', text: 'ЗАРПЛАТА ПРИЙШЛА', onclick: paydaySheet }),
       h('button', { class: 'glass', type: 'button', onclick: panic }, 'РОЗБИТИ СКЛО'),
       h('div', { class: 'quote' }, h('div', { class: 'serif it', text: '«' + q1[0] + '»' }), h('div', { class: 'mute sm', text: q1[1].toUpperCase() })),
-      h('div', { id: 'sync', class: 'sync', role: 'status' }));
+      h('div', { id: 'sync', class: 'sync', role: 'status' })
+    ]);
   }
 
   function viewDebt() {
@@ -523,30 +575,37 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
     });
     var info = loansMe() === 0 ? 'Мій борг закритий' : (e.map.loans ? 'Закриється на ЗП ' + e.map.loans.zp + ' · ' + e.map.loans.label : 'Впиши вільні гроші');
     var pay = state.loans.reduce(function (a, l) { return a + (loanPayer(l) === 'me' ? l.pay : 0); }, 0);
-    return h('div', { class: 'view' }, title('I', 'Борги'),
-      hero(debtTotal(), 'red'), pay ? h('div', { class: 'mute sm', text: 'платежі на мене: ' + fmt(pay) + ' на місяць' }) : null,
-      bar, h('div', { class: 'list' }, rows),
-      h('button', { class: 'btn', type: 'button', text: '+ КРЕДИТ', onclick: function () { var l = { id: nid(), name: 'Новий кредит', bal: 0, rate: 0, pay: 0, payer: 'me' }; state.loans.push(l); loanSheet(l); } }),
-      h('div', { class: 'info', text: info }));
+    return split([title('I', 'Борги'), hero(debtTotal(), 'red'), pay ? h('div', { class: 'mute sm', text: 'платежі на мене: ' + fmt(pay) + ' на місяць' }) : null, bar, h('div', { class: 'info', text: info })],
+      [h('div', { class: 'list' }, rows),
+        h('button', { class: 'btn', type: 'button', text: '+ КРЕДИТ', onclick: function () { var l = { id: nid(), name: 'Новий кредит', bal: 0, rate: 0, pay: 0, payer: 'me' }; state.loans.push(l); loanSheet(l); } })]);
   }
 
-  function tubeNode(it) {
-    var pct = it.cost ? Math.min(100, Math.round((it.saved || 0) / it.cost * 100)) : 0;
-    var hgt = 150, w = 64, x = 10, top = 22, fh = hgt * pct / 100, y = top + hgt - fh;
-    var liq = pct ? '<g clip-path="url(#c' + it.id + ')"><path d="M' + (x - 14) + ' ' + y + 'q8-5 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0V' + (top + hgt) + 'H' + (x - 14) + 'Z" fill="var(--red)"><animateTransform attributeName="transform" type="translate" from="0 0" to="-32 0" dur="3s" repeatCount="indefinite"/></path></g>' : '';
-    var ticks = [1, 2, 3].map(function (k) { return '<path d="M' + (x + w) + ' ' + (top + k * hgt / 4) + 'h6"/>'; }).join('');
-    var svg = '<svg width="90" height="' + (top + hgt + 6) + '" viewBox="0 0 90 ' + (top + hgt + 6) + '" role="img" aria-label="' + (it.name || '').replace(/"/g, '') + ' ' + pct + '%"><defs><clipPath id="c' + it.id + '"><rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + hgt + '"/></clipPath></defs>' + liq +
-      '<rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + hgt + '" fill="none" stroke="var(--ink)" stroke-width="2.5"' + (pct ? '' : ' stroke-dasharray="4 4"') + '/><g stroke="var(--ink)" stroke-width="1">' + ticks + '</g>' +
-      '<text x="' + (x + w / 2) + '" y="14" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="12" fill="var(--ink)">' + pct + '%</text></svg>';
-    return h('button', { class: 'tube', type: 'button', onclick: function () { itemSheet(it); } }, h('div', { html: svg }),
-      h('div', { class: 'serif tn', text: it.name || 'Без назви' }),
-      h('div', { class: 'mute sm', text: it.payer !== 'me' ? 'платить ' + (it.payer === 'dad' ? 'тато' : 'батьки') : fmt(it.saved) + ' / ' + (it.cost ? fmt(it.cost) : '?') }));
+  function tubeSvg(it, pct) {
+    var hgt = 100, w = 40, x = 6, top = 6, fh = hgt * pct / 100, y = top + hgt - fh;
+    var liq = pct ? '<g clip-path="url(#c' + it.id + ')"><path d="M' + (x - 14) + ' ' + y + 'q5-4 10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0V' + (top + hgt) + 'H' + (x - 14) + 'Z" fill="var(--red)"><animateTransform attributeName="transform" type="translate" from="0 0" to="-20 0" dur="3s" repeatCount="indefinite"/></path></g>' : '';
+    return '<svg width="52" height="' + (top + hgt + 6) + '" viewBox="0 0 52 ' + (top + hgt + 6) + '" aria-hidden="true"><defs><clipPath id="c' + it.id + '"><rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + hgt + '"/></clipPath></defs>' + liq +
+      '<rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + hgt + '" fill="none" stroke="var(--ink)" stroke-width="2.5"' + (pct ? '' : ' stroke-dasharray="4 4"') + '/></svg>';
   }
-  function viewVault() {
-    var vs = state.items.filter(function (i) { return i.vault && i.kind !== 'loans' && !i.done; });
-    return h('div', { class: 'view' }, title('II', 'Сейф'), hero(savedTotal()),
-      h('div', { class: 'tubes' }, vs.map(tubeNode)),
-      h('button', { class: 'btn', type: 'button', text: '+ ДОДАТИ ЦІЛЬ', onclick: function () { addItem({ vault: true }); } }));
+  function viewGoals() {
+    var gs = state.items.filter(isGoal);
+    var closed = gs.filter(function (i) { return i.done; }).length;
+    var cards = gs.map(function (it) {
+      var pct = it.done ? 100 : it.cost ? Math.min(100, Math.round((it.saved || 0) / it.cost * 100)) : 0;
+      var status = it.done ? 'ЗАКРИТО' : it.payer !== 'me' ? 'ОБІЦЯНКА' : pct > 0 ? 'У ПРОЦЕСІ' : 'ЧЕКАЄ';
+      var who = it.payer === 'me' ? 'я' : it.payer === 'dad' ? 'тато' : 'батьки';
+      var tube = h('div', { class: 'gt', html: tubeSvg(it, pct) });
+      return h('div', { class: 'cert' + (it.done ? ' paid' : ''), role: 'button', tabindex: '0', 'aria-label': (it.name || '') + ', ' + pct + '%', onclick: function () { itemSheet(it); }, onkeydown: function (ev) { if (ev.key === 'Enter') itemSheet(it); } },
+        h('div', { class: 'cert-in' }, tube,
+          h('div', { class: 'gb' },
+            h('div', { class: 'mute sm', text: 'платить ' + who }),
+            h('div', { class: 'serif cn', text: it.name || 'Без назви' }),
+            h('div', { class: 'serif ca', text: money(it) }),
+            it.note ? h('div', { class: 'mute sm note', text: it.note }) : null,
+            h('div', { class: 'cert-f' }, h('span', { text: status }), h('span', { class: 'serif', text: pct + '%' }))),
+          it.done ? h('div', { class: 'seal', text: 'СПЛАЧЕНО' }) : null));
+    });
+    return split([title('II', 'Цілі'), h('div', { class: 'lbl', text: 'ВІДКЛАДЕНО' }), hero(savedTotal()), h('div', { class: 'mute sm', text: 'закрито ' + closed + ' з ' + gs.length })],
+      [h('div', { class: 'certs' }, cards), h('button', { class: 'btn', type: 'button', text: '+ ЦІЛЬ', onclick: function () { addItem({ big: true, vault: true }); } })]);
   }
 
   function viewLots() {
@@ -554,47 +613,22 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
     var verdict = h('div', { class: 'verdict', role: 'status' });
     var inp = h('input', { class: 'in', type: 'text', inputmode: 'numeric', placeholder: 'Скільки коштує те, що хочеш?', autocomplete: 'off' });
     inp.addEventListener('input', function () {
-      var c = num(inp.value), b = firstBlocker();
+      var c = num(inp.value);
       if (!c) { verdict.textContent = ''; return; }
-      var t;
-      if (b) t = 'Спершу: ' + b;
-      else if (c > state.free) t = 'Не вистачає ' + fmt(c - state.free);
-      else t = 'Вистачає' + (c >= 3000 ? ', але чекай 48 годин' : '');
+      if (!state.free) { verdict.textContent = 'ВПИШИ ВІЛЬНІ ГРОШІ'; return; }
+      var t = 'Відсуне чергу на ' + Math.ceil(c / state.free) + ' міс.' + (c >= 3000 ? ' Чекай 48 годин.' : '');
       verdict.textContent = t.toUpperCase();
     });
     var rows = st.map(function (s, i) {
       return h('div', { class: 'row lot ' + s.kind, role: 'button', tabindex: '0', onclick: function () { itemSheet(s.it); }, onkeydown: function (ev) { if (ev.key === 'Enter') itemSheet(s.it); } },
         h('div', { class: 'serif no', text: String(i + 1) }),
-        h('div', { class: 'row-l' }, h('div', { class: 'serif nm', text: s.it.name || 'Без назви' }), h('span', { class: 'chip ' + s.kind, text: s.st })),
+        h('div', { class: 'row-l' }, h('div', { class: 'serif nm', text: s.it.name || 'Без назви' }), s.it.note ? h('div', { class: 'mute sm', text: s.it.note }) : null, h('span', { class: 'chip ' + s.kind, text: s.st })),
         h('div', { class: 'serif amt', text: s.it.cost ? fmt(s.it.cost) : '?' }));
     });
-    return h('div', { class: 'view' }, title('III', 'Лоти'),
-      h('div', { class: 'lbl', text: 'ВІЛЬНО' }), h('button', { class: 'bare', type: 'button', onclick: moneySheet, 'aria-label': 'Змінити вільні гроші' }, hero(state.free, 'red')),
-      h('div', { class: 'check' }, inp, verdict),
-      h('div', { class: 'list' }, rows.length ? rows : h('div', { class: 'mute', text: 'Лотів немає' })),
-      h('button', { class: 'btn', type: 'button', text: '+ ЛОТ', onclick: function () { addItem({ wait: Date.now() }); } }));
-  }
-
-  function viewPlans() {
-    var bigs = state.items.filter(function (i) { return i.big && i.kind !== 'loans'; });
-    var closed = bigs.filter(function (i) { return i.done; }).length;
-    var cards = bigs.map(function (it, k) {
-      var pct = it.done ? 100 : it.cost ? Math.min(100, Math.round((it.saved || 0) / it.cost * 100)) : 0;
-      var status = it.done ? 'ЗАКРИТО' : it.payer !== 'me' ? 'ОБІЦЯНКА' : pct > 0 ? 'У ПРОЦЕСІ' : 'ЧЕКАЄ';
-      var who = it.payer === 'me' ? 'я' : it.payer === 'dad' ? 'тато' : 'батьки';
-      return h('div', { class: 'cert' + (it.done ? ' paid' : ''), role: 'button', tabindex: '0', onclick: function () { itemSheet(it); }, onkeydown: function (ev) { if (ev.key === 'Enter') itemSheet(it); } },
-        h('div', { class: 'cert-in' },
-          h('div', { class: 'mute sm', text: '№ ' + String(k + 1).padStart(2, '0') + ' · платить ' + who }),
-          h('div', { class: 'serif cn', text: it.name || 'Без назви' }),
-          h('div', { class: 'serif ca', text: money(it) }),
-          h('div', { class: 'pbar' + (it.payer !== 'me' && !it.done ? ' dash' : '') }, h('i', { style: { width: pct + '%' } })),
-          h('div', { class: 'cert-f' }, h('span', { text: status }), h('span', { class: 'serif', text: pct + '%' })),
-          it.done ? h('div', { class: 'seal', text: 'СПЛАЧЕНО' }) : null));
-    });
-    return h('div', { class: 'view' }, title('IV', 'Плани'),
-      h('div', { class: 'hero serif red' }, closed + '/' + bigs.length), h('div', { class: 'mute sm', text: 'закрито' }),
-      h('div', { class: 'certs' }, cards),
-      h('button', { class: 'btn', type: 'button', text: '+ ПЛАН', onclick: function () { addItem({ big: true }); } }));
+    return split([title('III', 'Лоти'), h('div', { class: 'lbl', text: 'МОЖНА ЩОМІСЯЦЯ' }), h('button', { class: 'bare', type: 'button', onclick: moneySheet, 'aria-label': 'Змінити вільні гроші' }, hero(state.free, 'red')),
+      h('div', { class: 'check' }, inp, verdict)],
+      [h('div', { class: 'list' }, rows.length ? rows : h('div', { class: 'mute pad', text: 'Лотів немає' })),
+        h('button', { class: 'btn', type: 'button', text: '+ ЛОТ', onclick: function () { addItem({ wait: Date.now() }); } })]);
   }
 
   function viewRoute() {
@@ -603,7 +637,10 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
     state.items.forEach(function (i) {
       if (i.done) return;
       if (i.kind === 'loans') { if (loansMe() > 0) nodes.push({ it: i, name: 'Кредити', tag: e.map.loans ? 'ЗП ' + e.map.loans.zp + ' · ' + e.map.loans.label : 'впиши вільні' }); return; }
-      if (i.payer === 'me') { nodes.push({ it: i, name: i.name || 'Без назви', tag: !i.cost ? 'впиши ціну' : e.map[i.id] ? 'ЗП ' + e.map[i.id].zp + ' · ' + e.map[i.id].label : 'впиши вільні' }); }
+      if (i.payer === 'me') {
+        if (i.cost > 0 && rem(i) === 0) nodes.push({ it: i, name: i.name || 'Без назви', tag: 'ГОТОВО' });
+        else nodes.push({ it: i, name: i.name || 'Без назви', tag: !i.cost ? 'впиши ціну' : e.map[i.id] ? 'ЗП ' + e.map[i.id].zp + ' · ' + e.map[i.id].label : 'впиши вільні' });
+      }
       else if (state.dad) nodes.push({ it: i, name: i.name || 'Без назви', tag: 'ТАТО' });
       else wait.push(i);
     });
@@ -617,7 +654,6 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
     var g = '';
     nodes.forEach(function (n, i) {
       var p = pts[i], left = p[0] < 150, tx = left ? p[0] + 16 : p[0] - 16, an = left ? 'start' : 'end';
-      var nm = n.name.length > 22 ? n.name.slice(0, 21) + '…' : n.name;
       var dad = n.tag === 'ТАТО';
       g += '<g data-i="' + i + '" style="cursor:pointer"><rect x="' + (left ? p[0] - 20 : p[0] - 168) + '" y="' + (p[1] - 26) + '" width="190" height="52" fill="transparent"/>' +
         '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"' + (dad ? ' stroke-dasharray="3 2"' : '') + '/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="' + (dad ? 'var(--red)' : 'var(--ink)') + '"/>' +
@@ -635,18 +671,16 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
     var lever = h('button', { class: 'lever', type: 'button', role: 'switch', 'aria-checked': String(!!state.dad), onclick: function () { state.dad = !state.dad; persist(); render(); } },
       h('span', { class: 'lbl', text: 'ГРОШІ ВІД ТАТА' }), h('span', { class: 'serif', text: state.dad ? 'Є' : 'Немає' }),
       h('span', { class: 'sw' + (state.dad ? ' on' : '') }, h('i')));
-    return h('div', { class: 'view' }, title('V', 'Маршрут'), lever,
-      h('div', { class: 'lbl', text: 'ЗАРПЛАТ ДО КІНЦЯ ЧЕРГИ' }), h('div', { class: 'hero serif', text: e.end ? String(e.end) : '—' }),
-      e.end ? h('div', { class: 'mute sm', text: 'до ' + monthLabel(e.end) }) : null,
-      svgWrap,
+    return split([title('IV', 'Шлях'), lever, h('div', { class: 'lbl', text: 'ЗАРПЛАТ ДО КІНЦЯ ЧЕРГИ' }), h('div', { class: 'hero serif', text: e.end ? String(e.end) : '—' }), e.end ? h('div', { class: 'mute sm', text: 'до ' + monthLabel(e.end) }) : null,
+      h('button', { class: 'btn solid', type: 'button', text: 'ЗАРПЛАТА ПРИЙШЛА', onclick: paydaySheet }),
       wait.length ? h('div', { class: 'waitbox' }, h('div', { class: 'lbl', text: 'ЧЕКАЮТЬ НА ТАТА' }), wait.map(function (i) {
         return h('button', { class: 'wrow', type: 'button', onclick: function () { itemSheet(i); } }, h('span', { text: i.name }), h('span', { class: 'mute', text: money(i) }));
-      })) : null,
-      h('button', { class: 'btn', type: 'button', text: '+ У ЧЕРГУ', onclick: function () { addItem({}); } }));
+      })) : null],
+      [svgWrap, h('button', { class: 'btn', type: 'button', text: '+ У ЧЕРГУ', onclick: function () { addItem({}); } })]);
   }
 
   /* ---------- shell ---------- */
-  var TABS = [['debt', 'I', 'БОРГИ'], ['vault', 'II', 'СЕЙФ'], ['lots', 'III', 'ЛОТИ'], ['plans', 'IV', 'ПЛАНИ'], ['route', 'V', 'ШЛЯХ']];
+  var TABS = [['debt', 'I', 'БОРГИ'], ['goals', 'II', 'ЦІЛІ'], ['lots', 'III', 'ЛОТИ'], ['route', 'IV', 'ШЛЯХ']];
   function go(t) { ui.tab = t; render(); window.scrollTo(0, 0); }
   function toggleEl() {
     var night = state.theme === 'night';
@@ -656,7 +690,7 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
   }
   function render() {
     applyTheme();
-    var body = { home: viewHome, debt: viewDebt, vault: viewVault, lots: viewLots, plans: viewPlans, route: viewRoute }[ui.tab]();
+    var body = { home: viewHome, debt: viewDebt, goals: viewGoals, lots: viewLots, route: viewRoute }[ui.tab]();
     var top = h('div', { class: 'top' },
       h('button', { class: 'brand', type: 'button', onclick: function () { go('home'); } }, 'LEVEL UP'), toggleEl());
     var head = ui.tab === 'home' ? h('div', { class: 'mast serif', text: 'Level Up Gazette' }) : null;
@@ -664,7 +698,7 @@ var SUPABASE_ANON_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
       return h('button', { type: 'button', class: ui.tab === t[0] ? 'on' : '', 'aria-current': ui.tab === t[0] ? 'page' : null, onclick: function () { go(t[0]); } }, h('b', { class: 'serif', text: t[1] }), h('span', { text: t[2] }));
     }));
     var out = sb && user ? h('button', { class: 'link', type: 'button', text: 'Вийти', onclick: function () { flush().then(function () { return sb.auth.signOut(); }).then(function () { user = null; state = null; boot(); }); } }) : null;
-    app.replaceChildren(h('div', { class: 'wrap' }, top, head, body, out), nav);
+    app.replaceChildren(h('div', { class: 'wrap' }, top, nav, head, body, out));
     countUp(app);
     if (ui.tab === 'home') setSync(sb ? (user ? 'Хмара підключена' : '') : 'Дані лише на цьому пристрої');
   }
