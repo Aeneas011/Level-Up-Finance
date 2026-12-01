@@ -3,693 +3,484 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Моя колода</title>
+<title>Level Up</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Unbounded:wght@500;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style id="css">
-/* Palette: night ink, foil rarity colours. Layout idea: a hero of three numbers, then a swipeable deck of collectible queue cards. */
-:root {
-  --bg: #0a0c11;
-  --panel: #12151d;
-  --line: #232838;
-  --text: #eceef5;
-  --muted: #8a91a6;
-  --done: #c9cfdd;
-  --common: #98a2b8;
-  --rare: #58a6ff;
-  --epic: #b784ff;
-  --legend: #ffc247;
-  --font-display: 'Unbounded', 'Arial Black', sans-serif;
-  --font-body: 'Manrope', system-ui, sans-serif;
-  color-scheme: dark;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 15px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
-body {
-  background: var(--bg);
-  min-height: 100%;
-  padding: max(20px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom));
-}
-.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
-.eyebrow { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-h1 { font: 700 clamp(34px, 9vw, 60px)/1.02 var(--font-display); margin: 8px 0 10px; text-wrap: balance; letter-spacing: -0.02em; }
-h1 .foil {
-  color: var(--muted);
-}
-.lead { color: var(--muted); max-width: 52ch; margin: 0 0 20px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; min-width: 0; }
-.tile .k { font-size: 12px; color: var(--muted); }
-.tile .v { font: 700 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.tile .v small { font: 600 13px var(--font-body); color: var(--muted); }
-.tile.now .v { font-size: 17px; }
-.total { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 14px 0 22px; }
-.total i { display: block; height: 100%; background: var(--text); border-radius: 99px; transition: width 0.6s ease; }
-
-.pay { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
-.pay label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-.field { background: #0d1018; border: 1px solid var(--line); border-radius: 10px; color: var(--text); font: 600 16px var(--font-body); padding: 11px 12px; width: 100%; }
-.field:focus-visible, .btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.pay .grow { flex: 1 1 160px; }
-.go { background: var(--text); color: #0a0c11; border: 0; border-radius: 10px; padding: 12px 18px; font: 700 14px var(--font-body); cursor: pointer; }
-.go:hover { filter: brightness(1.08); }
-.log { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; flex-basis: 100%; }
-.log li { font-size: 13px; color: var(--muted); }
-.log b { color: var(--text); }
-
-.deckbar { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 0; }
-.deckbar h2 { font: 700 18px var(--font-display); margin: 0; }
-.nav { display: flex; gap: 8px; }
-.nav .btn { flex: none; padding: 8px 14px; }
-.deck { display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 22px 16px 34px; margin: 0 -16px; scrollbar-width: thin; }
-.slot { flex: 0 0 min(300px, 80vw); scroll-snap-align: center; min-width: 0; --c: var(--common); }
-
-.tilt { height: 520px; perspective: 900px; transition: transform 0.15s ease-out; }
-.card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1); }
-.card.flipped { transform: rotateY(180deg); }
-.card.flipped .front { pointer-events: none; }
-.card:not(.flipped) .back { pointer-events: none; }
-.face {
-  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
-  background: linear-gradient(160deg, #181c29, #10131b);
-  border: 1.5px solid var(--c);
-  box-shadow: 0 18px 40px -20px var(--c);
-}
-.face::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0.5;
-  background:
-    radial-gradient(circle at var(--mx, 30%) var(--my, 8%), rgba(255, 255, 255, 0.2), transparent 45%),
-    linear-gradient(115deg, transparent 28%, color-mix(in srgb, var(--c) 38%, transparent) 50%, transparent 72%);
-}
-.back { transform: rotateY(180deg); }
-.top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-.num { font: 700 13px var(--font-display); color: var(--c); }
-.rarity { color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; }
-.art {
-  position: relative; height: 112px; border-radius: 12px; overflow: hidden; flex: none;
-  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
-  background:
-    radial-gradient(120% 90% at 18% 0%, color-mix(in srgb, var(--c) 55%, transparent), transparent 62%),
-    conic-gradient(from 210deg at 82% 120%, color-mix(in srgb, var(--c) 40%, #0b0d12), #0b0d12 40%, color-mix(in srgb, var(--c) 24%, #0b0d12));
-}
-.ghost { position: absolute; right: -4px; top: -20px; font: 700 124px/1 var(--font-display); color: rgba(255, 255, 255, 0.08); }
-.price { position: absolute; left: 12px; bottom: 10px; right: 12px; display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
-.price .pre { font-size: 13px; color: var(--muted); }
-.price .amt { font: 700 28px/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.price .cur { font-size: 12px; color: var(--muted); }
-.title { font: 700 17px/1.25 var(--font-display); margin: 0; min-height: 2.5em; overflow-wrap: anywhere; text-wrap: balance; }
-.struck { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
-.chip { display: inline-block; font: 700 11px var(--font-body); letter-spacing: 0.04em; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
-.chip.now { color: #0a0c11; background: var(--c); border-color: var(--c); }
-.chip.done { color: var(--done); border-color: var(--done); }
-.bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; flex: none; }
-.bar i { display: block; height: 100%; background: var(--c); border-radius: 99px; }
-.saved { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.actions { margin-top: auto; display: flex; gap: 8px; position: relative; z-index: 2; }
-.btn { flex: 1; background: #1a1f2d; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; font: 600 13px var(--font-body); cursor: pointer; }
-.btn:hover { border-color: var(--c, var(--text)); }
-.btn.primary { background: var(--c); border-color: var(--c); color: #0a0c11; }
-.done-card .art { filter: grayscale(0.9) brightness(0.7); }
-.stamp {
-  position: absolute; top: 150px; left: 50%; transform: translate(-50%, -50%) rotate(-12deg); z-index: 3;
-  border: 3px solid var(--done); color: var(--done); border-radius: 8px; padding: 6px 14px; background: rgba(10, 12, 17, 0.7);
-  font: 700 22px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; pointer-events: none;
-}
-.back h3 { font: 700 15px/1.3 var(--font-display); margin: 0; overflow-wrap: anywhere; }
-.back label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; position: relative; z-index: 2; }
-.back .field { position: relative; z-index: 2; }
-.back textarea.field { flex: 1; resize: none; font: 400 14px/1.45 var(--font-body); min-height: 0; }
-.back .col { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.hint { font-size: 11px; color: var(--muted); position: relative; z-index: 2; }
-.add .face { border-style: dashed; justify-content: center; }
-.add h3 { font: 700 17px var(--font-display); margin: 0; }
-.notice { font-size: 12px; color: var(--muted); min-height: 1.4em; padding: 4px 0 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  .card, .tilt, .total i { transition: none; }
-}
-.entry{display:grid;gap:6px;margin-top:8px}.entry-row{display:flex;gap:8px}.entry-row .field{flex:1;min-width:0}.entry .undo{justify-self:start}
-.swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; background: var(--sw); cursor: pointer; padding: 0; }
-.sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
-
-.note { font-size: 13px; color: var(--muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 0; }
-.note:empty { display: none; }
-.bigchk { display: flex !important; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-.bigchk input { width: 18px; height: 18px; accent-color: var(--c); }
-.tabs { display: flex; gap: 8px; margin: 4px 0 16px; }
-.tab { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; font: 600 14px var(--font-body); cursor: pointer; }
-.tab.on { color: #0a0c11; background: var(--text); border-color: var(--text); }
-.budget { display: grid; grid-template-columns: 1fr auto; gap: 12px 20px; align-items: end; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
-.budget label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-.budget .days { text-align: right; }
-.budget .dn { font: 700 40px/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.budget .dl { font-size: 12px; color: var(--muted); margin-top: 4px; }
-.mbar { grid-column: 1 / -1; height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.mbar i { display: block; height: 100%; background: var(--muted); }
-.slot { transition: transform 0.2s ease; }
-.slot.dragging { transition: none; z-index: 10; cursor: grabbing; position: relative; }
-.slot.dragging .tilt { box-shadow: 0 30px 60px -20px rgba(0,0,0,.7); }
-.dragging-deck { user-select: none; -webkit-user-select: none; }
-.slot[data-id] { cursor: grab; }
-.blist { display: grid; gap: 12px; margin: 14px 0; }
-.brow { --c: var(--common); background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 14px; padding: 16px; display: grid; gap: 8px; }
-.bhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.bt { font: 700 17px/1.25 var(--font-display); overflow-wrap: anywhere; }
-.bsum .bg { font: 700 28px var(--font-display); font-variant-numeric: tabular-nums; }
-.bsum .bp { color: var(--muted); font-size: 14px; }
-.brow .bar i { background: var(--c); }
-.bdone .bt { color: var(--muted); text-decoration: line-through; }
-.bnote { -webkit-line-clamp: 4; }
-.conflict { margin-top: 8px; }
+<style>
+:root{--bg:#f0d9c4;--card:#fff1e3;--ink:#2a1810;--muted:#8a6a55;--acc:#ff5a36;--onacc:#fff;--ok:#177a54;--warn:#c4301f;--line:#dcb99a;--sheet:#fff8f0}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;font:500 15px/1.4 'Manrope',system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+.wrap{max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--card);padding:22px 18px 40px;display:flex;flex-direction:column;gap:14px;position:relative}
+@media(min-width:460px){.wrap{margin:20px auto;border-radius:34px;min-height:calc(100dvh - 40px);border:1px solid var(--line)}}
+h1{margin:0;font:700 20px/1.1 'Unbounded',sans-serif;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tabs{display:flex;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
+.tab{border:0;background:transparent;color:var(--ink);font:700 12px 'Manrope',sans-serif;padding:10px 14px;min-height:44px;cursor:pointer}
+.tab.on{background:var(--acc);color:var(--onacc)}
+.have{background:var(--sheet);border:2px solid var(--ink);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.have .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--muted);font-weight:700}
+.have .big{display:flex;align-items:baseline;gap:6px}
+.have .big input{font:700 34px/1.1 'Unbounded',sans-serif;border:0;background:transparent;color:var(--ink);width:7ch;min-width:0;padding:0;letter-spacing:-.02em;border-bottom:2px dashed transparent}
+.have .big input:focus{outline:none;border-bottom-color:var(--acc)}
+.have .big span{font:700 22px 'Unbounded',sans-serif}
+.adj{display:flex;gap:8px}
+.field{flex:1;min-width:0;border:2px solid var(--line);background:#fff;border-radius:14px;padding:0 12px;min-height:46px;font:600 15px 'Manrope',sans-serif;color:var(--ink)}
+.field:focus{outline:2px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
+textarea.field{padding:10px 12px;min-height:84px;resize:vertical}
+.btn{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:16px;min-height:46px;padding:0 14px;font:700 13px 'Manrope',sans-serif;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.btn.sq{min-width:50px;padding:0}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.mj:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.scene{position:relative;height:340px;width:340px;max-width:100%;margin:2px auto 0}
+.scene .pit{position:absolute;left:0;top:44px;width:150px;height:150px;transform:rotate(35deg) scaleX(-1);transform-origin:50% 79%}
+.scene .tag{position:absolute;left:0;top:210px;background:var(--sheet);border:2px solid var(--ink);border-radius:12px;padding:6px 10px;font-weight:700;font-size:13px}
+.scene .tag b{font:700 15px 'Unbounded',sans-serif}
+.scene .jar{position:absolute;right:6px;bottom:0}
+.scene .st{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .2s}
+.scene.pouring .st{opacity:1}
+.fl{stroke-dasharray:6 8;animation:flow .5s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-28}}
+@media(prefers-reduced-motion:reduce){.fl{animation:none}}
+.info{text-align:center;display:flex;flex-direction:column;gap:2px}
+.info .n{font:700 18px/1.2 'Unbounded',sans-serif}
+.info .s{font-size:13px;color:var(--muted)}
+.info .note{font-size:13px;color:var(--ink);opacity:.85;margin-top:2px}
+.ok{color:var(--ok);font-weight:700;font-size:14px}
+.no{color:var(--warn);font-weight:700;font-size:14px}
+.chips{display:flex;gap:8px}
+.chip{flex:1;border:2px solid var(--ink);background:transparent;border-radius:14px;min-height:44px;font:700 12px 'Manrope',sans-serif;color:var(--ink);cursor:pointer}
+.chip:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.acts{display:flex;gap:8px}.acts .btn{flex:1}
+.strip{display:flex;gap:12px;overflow-x:auto;padding:12px 4px 10px;margin:0 -18px;padding-left:18px;padding-right:18px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.mj{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:2px solid transparent;border-radius:16px;padding:6px 2px;cursor:pointer;color:var(--ink);font:700 11px/1.2 'Manrope',sans-serif;text-align:center;scroll-snap-align:start;touch-action:pan-x}
+.mj.on{border-color:var(--acc);background:#fff}
+.mj.drag{z-index:5;box-shadow:0 12px 24px #0004;background:#fff;touch-action:none}
+.mj .d{width:8px;height:8px;border-radius:50%}
+.mj.add{width:84px;min-height:132px;border:2px dashed var(--muted);justify-content:center;font-size:30px;color:var(--muted)}
+.mj.done{opacity:.55}
+.undo{text-align:center;font-size:13px;color:var(--muted)}
+.undo button{background:none;border:0;color:var(--ink);font:700 13px 'Manrope',sans-serif;text-decoration:underline;cursor:pointer;min-height:44px}
+.notice{font-size:12px;color:var(--muted);min-height:1.4em}
+.link{background:none;border:0;color:var(--muted);font:600 12px 'Manrope',sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;align-self:center}
+.scrim{position:fixed;inset:0;background:#2a181066;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:430px;background:var(--sheet);border-top:3px solid var(--ink);border-radius:26px 26px 0 0;padding:20px 18px 26px;display:flex;flex-direction:column;gap:12px;max-height:92dvh;overflow:auto}
+.sheet h2{margin:0;font:700 17px 'Unbounded',sans-serif}
+.sheet label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.actions{display:flex;gap:8px;margin-top:6px}
+.sr{position:absolute;left:-9999px}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script id="state" type="application/json">{"order":["adhd","switch","winter","lock","cushion","monitor","loans","rest","braces","wardrobe","dog"],"cards":{"adhd":{"title":"ADHD Assessment","price":4500,"pre":"","funded":0,"done":false,"note":"Недорого, а відповідь змінює те, як будуємо решту системи. Записатись і оплатити."},"switch":{"title":"Захист Switch 2","price":1500,"pre":"до ","funded":1500,"done":true,"note":"Чохол і плівка для консолі, яку вже купив. Куплено."},"winter":{"title":"Зимовий одяг","price":15000,"pre":"","funded":0,"done":false,"note":"Зима це потреба, не бажання. Спершу список із 5 найпотрібніших речей з цінами: куртка, взуття, теплі речі."},"lock":{"title":"Замок мамі","price":15000,"pre":"","funded":0,"done":false,"note":"Потрібен в найближчі пару місяців, тому стоїть у першій п'ятірці."},"cushion":{"title":"Мінімальна подушка","price":15000,"pre":"","funded":0,"done":false,"note":"Один місяць запасу. Щоб несподівана витрата не стала новим кредитом."},"monitor":{"title":"Ігровий монітор","price":15000,"pre":"до ","funded":0,"done":false,"note":"Свого монітора немає, а геймінг це основне хобі. Стеля 15 000, рівно одна зарплата."},"loans":{"title":"Кредити","price":110000,"pre":"","funded":0,"done":false,"note":"Дострокове погашення двох кредитів. Платіж 3 300 на місяць іде окремо, з місячного плану."},"rest":{"title":"Решта подушки","price":31000,"pre":"","funded":0,"done":false,"note":"Добираємо подушку до 46 000, три місяці обов'язкових витрат."},"braces":{"title":"Брекети","price":155000,"pre":"~","funded":0,"done":false,"note":"Встановлення 80 000, зняття 60 000, лікарі 10–20 000, плюс 2 000 на місяць за візити. Потрібен письмовий кошторис клініки."},"wardrobe":{"title":"Решта гардероба","price":5000,"pre":"","funded":0,"done":false,"note":"Залишок із 20 000 на гардероб після зимових речей."},"dog":{"title":"Собака","price":40000,"pre":"від ","funded":0,"done":false,"note":"Старт для золотистого ретривера 40–60 тис. Умова: квартира куплена і подушка повна. Тримай стрілками, скільки пунктів перед нею."}},"paydays":[],"payAmount":15000}</script>
+<script id="state" type="application/json">{"order": ["adhd", "switch", "winter", "lock", "cushion", "monitor", "loans", "rest", "braces", "wardrobe", "dog"], "cards": {"adhd": {"title": "ADHD Assessment", "price": 4500, "pre": "", "funded": 0, "done": false, "note": "Недорого, а відповідь змінює те, як будуємо решту системи. Записатись і оплатити.", "big": false}, "switch": {"title": "Захист Switch 2", "price": 1500, "pre": "до ", "funded": 1500, "done": true, "note": "Чохол і плівка для консолі, яку вже купив. Куплено.", "big": false}, "winter": {"title": "Зимовий одяг", "price": 15000, "pre": "", "funded": 0, "done": false, "note": "Зима це потреба, не бажання. Спершу список із 5 найпотрібніших речей з цінами: куртка, взуття, теплі речі.", "big": false}, "lock": {"title": "Замок мамі", "price": 15000, "pre": "", "funded": 0, "done": false, "note": "Потрібен в найближчі пару місяців, тому стоїть у першій п'ятірці.", "big": false}, "cushion": {"title": "Мінімальна подушка", "price": 15000, "pre": "", "funded": 0, "done": false, "note": "Один місяць запасу. Щоб несподівана витрата не стала новим кредитом.", "big": false}, "monitor": {"title": "Ігровий монітор", "price": 15000, "pre": "до ", "funded": 0, "done": false, "note": "Свого монітора немає, а геймінг це основне хобі. Стеля 15 000, рівно одна зарплата.", "big": false}, "loans": {"title": "Кредити", "price": 110000, "pre": "", "funded": 0, "done": false, "note": "Дострокове погашення двох кредитів. Платіж 3 300 на місяць іде окремо, з місячного плану.", "big": true}, "rest": {"title": "Решта подушки", "price": 31000, "pre": "", "funded": 0, "done": false, "note": "Добираємо подушку до 46 000, три місяці обов'язкових витрат.", "big": true}, "braces": {"title": "Брекети", "price": 155000, "pre": "~", "funded": 0, "done": false, "note": "Встановлення 80 000, зняття 60 000, лікарі 10–20 000, плюс 2 000 на місяць за візити. Потрібен письмовий кошторис клініки.", "big": true}, "wardrobe": {"title": "Решта гардероба", "price": 5000, "pre": "", "funded": 0, "done": false, "note": "Залишок із 20 000 на гардероб після зимових речей.", "big": false}, "dog": {"title": "Собака", "price": 40000, "pre": "від ", "funded": 0, "done": false, "note": "Старт для золотистого ретривера 40–60 тис. Умова: квартира куплена і подушка повна. Тримай стрілками, скільки пунктів перед нею.", "big": true}}, "have": 0, "log": []}</script>
 <script id="code">
-(function () {
-  'use strict';
-  var state = JSON.parse(document.getElementById('state').textContent);
-  /* === CONFIG === Supabase. Залиш обидва порожніми, щоб працювати лише на цьому пристрої. */
-  var SB_URL = 'https://kxztkkvsdioiplpoglnh.supabase.co';
-  var SB_KEY = 'sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
-  var LSK = 'moya-koloda-v1';
-  function fix(st) {
-    if (st.budget == null) st.budget = 0;
-    if (!st.paydays) st.paydays = [];
-    st.order.forEach(function (id) { var c = st.cards[id]; if (c.big === undefined) c.big = c.price >= 50000; });
-    return st;
-  }
-  try { var rawSaved = localStorage.getItem(LSK); if (rawSaved) { var st2 = JSON.parse(rawSaved); if (st2 && st2.order && st2.cards) state = st2; } } catch (e) {}
-  fix(state);
-  var view = 'deck', dragMoved = false;
-  var sb = null, user = null, rev = 0, cloudReady = false, conflict = false, saving = false, again = false;
-  var HEAD = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>Моя колода</title>\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@500;700&display=swap">\n';
-  var TIERS = [
-    { max: 5000, key: 'common', name: 'Звичайна' },
-    { max: 20000, key: 'rare', name: 'Рідкісна' },
-    { max: 120000, key: 'epic', name: 'Епічна' },
-    { max: Infinity, key: 'legend', name: 'Легендарна' }
-  ];
-  var artifactCap = null;
-  var dirty = false;
-  var timer = null;
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){
+'use strict';
+var state=JSON.parse(document.getElementById('state').textContent);
+var SB_URL='https://kxztkkvsdioiplpoglnh.supabase.co';
+var SB_KEY='sb_publishable_B4Vs8olDEM2HtWSrHo4JfA_-6w7KTPr';
+var LSK='moya-koloda-v1';
+var FLK=['plain','choc','straw','banana','mint','matcha','blue','caramel'];
+function fix(st){
+  if(st.have==null||isNaN(st.have))st.have=0;
+  if(!Array.isArray(st.log))st.log=[];
+  st.order.forEach(function(id){var c=st.cards[id];if(c.big===undefined)c.big=c.price>=50000;if(c.funded==null)c.funded=0;});
+  var n=0;st.order.forEach(function(id){var c=st.cards[id];if(!c.flavor){c.flavor=FLK[n%FLK.length];}n++;});
+  return st;
+}
+try{var raw=localStorage.getItem(LSK);if(raw){var s2=JSON.parse(raw);if(s2&&s2.order&&s2.cards)state=s2;}}catch(e){}
+fix(state);
+var FL=[
+ {k:'plain',name:'Звичайне',milk:'#ffffff',l:'#d9e3ea',r:'#e6edf2',cr:'#fff3c9'},
+ {k:'choc',name:'Шоколадне',milk:'#8a5a3c',l:'#6e432a',r:'#7a4d33',cr:'#a87650'},
+ {k:'straw',name:'Полуничне',milk:'#ffb3c7',l:'#f08aa6',r:'#f79db5',cr:'#ffd0dc'},
+ {k:'banana',name:'Банана',milk:'#ffe27a',l:'#e8c552',r:'#f2d266',cr:'#fff0b0'},
+ {k:'mint',name:'М’ята',milk:'#a6ecd0',l:'#7fd3b1',r:'#92e0c0',cr:'#ccf6e6'},
+ {k:'matcha',name:'Матча',milk:'#b5d77a',l:'#93b95a',r:'#a3c868',cr:'#d4e8aa'},
+ {k:'blue',name:'Чорниця',milk:'#b9a3ee',l:'#9680d6',r:'#a690e2',cr:'#d9ccf7'},
+ {k:'caramel',name:'Карамель',milk:'#e8b774',l:'#cf9a52',r:'#dba763',cr:'#f4d3a3'}
+];
+function flOf(c){for(var i=0;i<FL.length;i++)if(FL[i].k===c.flavor)return FL[i];return FL[0];}
+var view='deck',sel=null,amt=5000,hAmt='',confirmBuy=false,animFrom=null,uid=0;
+var sb=null,user=null,rev=0,cloudReady=false,conflict=false,saving=false,again=false,dirty=false,timer=null;
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fmt(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+function num(v){var n=Number(String(v).replace(/[\s ]/g,'').replace(',','.'));return isFinite(n)?n:0;}
+function h(tag,props){
+  var e=document.createElement(tag);props=props||{};
+  Object.keys(props).forEach(function(k){var v=props[k];
+    if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k==='value')e.value=v;
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v);});
+  for(var i=2;i<arguments.length;i++){[].concat(arguments[i]).forEach(function(c){if(c==null||c===false)return;e.append(c.nodeType?c:document.createTextNode(c));});}
+  return e;
+}
+function svgEl(html){var t=document.createElement('div');t.innerHTML=html;return t.firstChild;}
+function setNotice(t){var n=document.getElementById('notice');if(n)n.textContent=t;}
 
-  function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
-  function tierOf(p) { for (var i = 0; i < TIERS.length; i++) { if (p <= TIERS[i].max) return TIERS[i]; } return TIERS[0]; }
-  function nextId() { for (var i = 0; i < state.order.length; i++) { if (!state.cards[state.order[i]].done) return state.order[i]; } return null; }
-  function totals() {
-    var t = { total: 0, saved: 0, closed: 0, count: state.order.length };
-    state.order.forEach(function (id) { var c = state.cards[id]; t.total += c.price; t.saved += c.funded; if (c.done) t.closed++; });
-    return t;
-  }
-
-  function h(tag, props) {
-    var e = document.createElement(tag);
-    props = props || {};
-    Object.keys(props).forEach(function (k) {
-      var v = props[k];
-      if (k === 'class') e.className = v;
-      else if (k === 'text') e.textContent = v;
-      else if (k === 'style') Object.assign(e.style, v);
-      else if (k === 'value') e.value = v;
-      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
-      else if (v !== false && v != null) e.setAttribute(k, v);
-    });
-    for (var i = 2; i < arguments.length; i++) {
-      var kids = [].concat(arguments[i]);
-      kids.forEach(function (c) {
-        if (c == null || c === false) return;
-        e.append(c.nodeType ? c : document.createTextNode(c));
-      });
+/* ---------- persistence ---------- */
+function persist(){dirty=true;clearTimeout(timer);timer=setTimeout(flush,700);}
+function flush(){
+  if(!dirty)return Promise.resolve();
+  dirty=false;
+  try{localStorage.setItem(LSK,JSON.stringify(state));}catch(e){}
+  if(!(sb&&user)){setNotice('Збережено на цьому пристрої');return Promise.resolve();}
+  if(!cloudReady){setNotice('Хмара не підключена, збережено лише на цьому пристрої');return Promise.resolve();}
+  if(conflict)return Promise.resolve();
+  if(saving){again=true;return Promise.resolve();}
+  saving=true;setNotice('Зберігаю…');
+  return sb.from('koloda_state').update({data:state,rev:rev+1,updated_at:new Date().toISOString()}).eq('user_id',user.id).eq('rev',rev).select('rev')
+   .then(function(r){
+     if(r.error){dirty=true;setNotice('Не збережено в хмарі: '+r.error.message);return;}
+     if(!r.data||!r.data.length){conflict=true;showConflict();return;}
+     rev=r.data[0].rev;setNotice('Збережено в хмарі');
+   }).catch(function(){dirty=true;setNotice('Немає зв’язку. Збережено на цьому пристрої, відправлю в хмару при наступній зміні.');})
+   .then(function(){saving=false;if(again){again=false;dirty=true;flush();}});
+}
+function showConflict(){
+  var n=document.getElementById('notice');if(!n)return;
+  n.replaceChildren(h('div',{text:'Дані в хмарі змінились на іншому пристрої. Обери, які лишити.'}),
+   h('div',{class:'actions'},
+    h('button',{class:'btn',type:'button',text:'Взяти з хмари',onclick:function(){conflict=false;loadCloud();}}),
+    h('button',{class:'btn',type:'button',text:'Перезаписати хмару моїм',onclick:function(){
+      sb.from('koloda_state').select('rev').eq('user_id',user.id).maybeSingle().then(function(r){
+        if(r.error||!r.data){setNotice('Не вдалося: '+(r.error?r.error.message:'запису немає'));return;}
+        rev=r.data.rev||0;conflict=false;dirty=true;flush();});}})));
+}
+function loadCloud(){
+  sb.from('koloda_state').select('data,rev').eq('user_id',user.id).maybeSingle().then(function(r){
+    if(r.error){render();setNotice('Не вдалося завантажити з хмари: '+r.error.message+'. Працюю локально, у хмару не пишу.');return;}
+    if(r.data&&r.data.data&&r.data.data.order&&r.data.data.cards){
+      state=fix(r.data.data);rev=r.data.rev||0;cloudReady=true;
+      try{localStorage.setItem(LSK,JSON.stringify(state));}catch(e){}
+      render();setNotice('Завантажено з хмари');
+    }else{
+      sb.from('koloda_state').insert({user_id:user.id,data:state,rev:1}).then(function(r2){
+        if(r2.error){render();setNotice('Не вдалося створити запис у хмарі: '+r2.error.message);return;}
+        rev=1;cloudReady=true;render();setNotice('Збережено в хмарі');});
     }
-    return e;
+  }).catch(function(){render();setNotice('Хмара недоступна. Працюю локально.');});
+}
+function showGate(){
+  var email=h('input',{class:'field',id:'g-e',type:'email',autocomplete:'email'});
+  var pass=h('input',{class:'field',id:'g-p',type:'password',autocomplete:'current-password'});
+  var err=h('div',{class:'notice',role:'alert'});
+  function go(signup){
+    err.textContent='';
+    var call=signup?sb.auth.signUp({email:email.value,password:pass.value}):sb.auth.signInWithPassword({email:email.value,password:pass.value});
+    call.then(function(r){
+      if(r.error){err.textContent=r.error.message;return;}
+      if(!r.data.session){err.textContent='Підтверди пошту за листом і увійди.';return;}
+      user=r.data.session.user;loadCloud();});
   }
+  pass.addEventListener('keydown',function(e){if(e.key==='Enter')go(false);});
+  document.getElementById('app').replaceChildren(h('div',{class:'wrap'},
+    h('h1',{text:'Вхід'}),
+    h('div',null,h('label',{for:'g-e',text:'Пошта',style:'font-size:12px;font-weight:700;color:#8a6a55'}),email),
+    h('div',null,h('label',{for:'g-p',text:'Пароль',style:'font-size:12px;font-weight:700;color:#8a6a55'}),pass),
+    h('button',{class:'btn pri',type:'button',text:'Увійти',onclick:function(){go(false);}}),
+    h('button',{class:'btn',type:'button',text:'Створити акаунт',onclick:function(){go(true);}}),
+    err,
+    h('button',{class:'link',type:'button',text:'Працювати без входу (лише на цьому пристрої)',onclick:function(){render();}})));
+}
+function boot(){
+  if(!SB_URL||!SB_KEY||!window.supabase){render();setNotice(SB_URL&&!window.supabase?'Хмара недоступна (немає інтернету?). Працюю локально.':'');return;}
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  sb.auth.getSession().then(function(r){
+    if(r.data&&r.data.session){user=r.data.session.user;loadCloud();}else showGate();
+  }).catch(function(){render();setNotice('Хмара недоступна. Працюю локально.');});
+}
 
-  function buildDoc() {
-    var css = document.getElementById('css').textContent;
-    var code = document.getElementById('code').textContent;
-    var json = JSON.stringify(state).replace(/</g, '\\u003c');
-    return '<!DOCTYPE html>\n<html lang="uk">\n<head>\n' + HEAD + '<style id="css">' + css + '</style>\n</head>\n<body>\n<div id="app"></div>\n<script id="state" type="application/json">' + json + '</scr' + 'ipt>\n<script id="code">' + code + '</scr' + 'ipt>\n</body>\n</html>';
-  }
-  function setNotice(t) { var n = document.getElementById('notice'); if (n) n.textContent = t; }
-  function persist() { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 700); }
-  function flush() {
-    if (!dirty) return Promise.resolve();
-    dirty = false;
-    try { localStorage.setItem(LSK, JSON.stringify(state)); } catch (e) {}
-    if (!(sb && user)) { setNotice('Збережено на цьому пристрої'); return Promise.resolve(); }
-    if (!cloudReady) { setNotice('Хмара не підключена, збережено лише на цьому пристрої'); return Promise.resolve(); }
-    if (conflict) return Promise.resolve();
-    if (saving) { again = true; return Promise.resolve(); }
-    saving = true; setNotice('Зберігаю…');
-    return sb.from('koloda_state').update({ data: state, rev: rev + 1, updated_at: new Date().toISOString() })
-      .eq('user_id', user.id).eq('rev', rev).select('rev')
-      .then(function (r) {
-        if (r.error) { dirty = true; setNotice('Не збережено в хмарі: ' + r.error.message); return; }
-        if (!r.data || !r.data.length) { conflict = true; showConflict(); return; }
-        rev = r.data[0].rev; setNotice('Збережено в хмарі');
-      })
-      .catch(function () { dirty = true; setNotice('Немає зв’язку. Збережено на цьому пристрої, відправлю в хмару при наступній зміні.'); })
-      .then(function () { saving = false; if (again) { again = false; dirty = true; flush(); } });
-  }
-  function showConflict() {
-    var n = document.getElementById('notice'); if (!n) return;
-    n.replaceChildren(
-      h('div', { text: 'Дані в хмарі змінились на іншому пристрої. Обери, які лишити.' }),
-      h('div', { class: 'actions conflict' },
-        h('button', { class: 'btn', type: 'button', text: 'Взяти з хмари', onclick: function () { conflict = false; loadCloud(); } }),
-        h('button', { class: 'btn', type: 'button', text: 'Перезаписати хмару моїм', onclick: function () {
-          sb.from('koloda_state').select('rev').eq('user_id', user.id).maybeSingle().then(function (r) {
-            if (r.error || !r.data) { setNotice('Не вдалося: ' + (r.error ? r.error.message : 'запису немає')); return; }
-            rev = r.data.rev || 0; conflict = false; dirty = true; flush();
-          });
-        } })));
-  }
-  function loadCloud() {
-    sb.from('koloda_state').select('data,rev').eq('user_id', user.id).maybeSingle().then(function (r) {
-      if (r.error) { render(); setNotice('Не вдалося завантажити з хмари: ' + r.error.message + '. Працюю локально, у хмару не пишу.'); return; }
-      if (r.data && r.data.data && r.data.data.order && r.data.data.cards) {
-        state = fix(r.data.data); rev = r.data.rev || 0; cloudReady = true;
-        try { localStorage.setItem(LSK, JSON.stringify(state)); } catch (e) {}
-        render(); setNotice('Завантажено з хмари');
-      } else {
-        sb.from('koloda_state').insert({ user_id: user.id, data: state, rev: 1 }).then(function (r2) {
-          if (r2.error) { render(); setNotice('Не вдалося створити запис у хмарі: ' + r2.error.message); return; }
-          rev = 1; cloudReady = true; render(); setNotice('Збережено в хмарі');
-        });
-      }
-    }).catch(function () { render(); setNotice('Хмара недоступна. Працюю локально.'); });
-  }
-  function showGate() {
-    var email = h('input', { class: 'field', id: 'g-e', type: 'email', autocomplete: 'email', 'aria-label': 'Пошта' });
-    var pass = h('input', { class: 'field', id: 'g-p', type: 'password', autocomplete: 'current-password', 'aria-label': 'Пароль' });
-    var err = h('div', { class: 'notice', role: 'alert' });
-    function go(signup) {
-      err.textContent = '';
-      var call = signup ? sb.auth.signUp({ email: email.value, password: pass.value }) : sb.auth.signInWithPassword({ email: email.value, password: pass.value });
-      call.then(function (r) {
-        if (r.error) { err.textContent = r.error.message; return; }
-        if (!r.data.session) { err.textContent = 'Підтверди пошту за листом і увійди.'; return; }
-        user = r.data.session.user; loadCloud();
-      });
-    }
-    pass.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(false); });
-    document.getElementById('app').replaceChildren(h('div', { class: 'wrap' },
-      h('div', { class: 'eyebrow', text: 'Вхід' }),
-      h('h1', null, 'Моя ', h('span', { class: 'foil', text: 'колода' })),
-      h('div', { class: 'pay' },
-        h('div', { class: 'grow' }, h('label', { for: 'g-e', text: 'Пошта' }), email),
-        h('div', { class: 'grow' }, h('label', { for: 'g-p', text: 'Пароль' }), pass),
-        h('button', { class: 'go', type: 'button', text: 'Увійти', onclick: function () { go(false); } }),
-        h('button', { class: 'btn', type: 'button', text: 'Створити акаунт', onclick: function () { go(true); } })),
-      err,
-      h('button', { class: 'tab', type: 'button', text: 'Працювати без входу (лише на цьому пристрої)', onclick: function () { render(); } })));
-  }
-  function boot() {
-    if (!SB_URL || !SB_KEY || !window.supabase) { render(); setNotice(SB_URL && !window.supabase ? 'Хмара недоступна (немає інтернету?). Працюю локально.' : ''); return; }
-    sb = window.supabase.createClient(SB_URL, SB_KEY);
-    sb.auth.getSession().then(function (r) {
-      if (r.data && r.data.session) { user = r.data.session.user; loadCloud(); } else showGate();
-    }).catch(function () { render(); setNotice('Хмара недоступна. Працюю локально.'); });
-  }
+/* ---------- model ---------- */
+function ids(){return state.order.filter(function(id){var c=state.cards[id];return view==='big'?c.big:!c.big;});}
+function pctOf(c){return c.price>0?Math.max(0,Math.min(100,c.funded/c.price*100)):0;}
+function rem(c){return Math.max(0,c.price-c.funded);}
+function logPush(e){state.log.push(e);if(state.log.length>40)state.log.shift();}
+function daysLeft(){var d=new Date();var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return last-d.getDate();}
+function endLabel(){var d=new Date();var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return last+'.'+String(d.getMonth()+1).padStart(2,'0');}
+function dayWord(n){var a=n%100,b=n%10;if(a>10&&a<15)return 'днів';if(b===1)return 'день';if(b>=2&&b<=4)return 'дні';return 'днів';}
+function cap(c){return Math.min(Math.floor(state.have),rem(c));}
+function adjustHave(d){
+  if(!d)return;
+  var nh=state.have+d;if(nh<0){flash('Менше нуля не буде. Зараз є '+fmt(state.have)+' ₴.');return;}
+  state.have=nh;logPush({k:'have',dh:d,label:(d>0?'Додано ':'Віднято ')+fmt(Math.abs(d))+' ₴'});
+  hAmt='';render();persist();
+}
+function doPour(){
+  var c=state.cards[sel];if(!c||c.done)return;
+  var a=Math.min(amt,cap(c));if(a<=0){flash(state.have<=0?'У «Маю зараз» порожньо.':'Банка вже повна.');return;}
+  var from=pctOf(c);state.have-=a;c.funded+=a;
+  logPush({k:'pour',id:sel,dh:-a,df:a,label:'Налито '+fmt(a)+' ₴ у «'+c.title+'»'});
+  animFrom={id:sel,pct:from,pour:true};render();persist();
+}
+function doTake(){
+  var c=state.cards[sel];if(!c||c.done)return;
+  var a=Math.min(amt,Math.floor(c.funded));if(a<=0){flash('У цій банці нічого забирати.');return;}
+  var from=pctOf(c);state.have+=a;c.funded-=a;
+  logPush({k:'take',id:sel,dh:a,df:-a,label:'Забрано '+fmt(a)+' ₴ з «'+c.title+'»'});
+  animFrom={id:sel,pct:from,pour:true};render();persist();
+}
+function doBuy(){
+  var c=state.cards[sel];if(!c||c.done)return;
+  var short=rem(c);
+  if(short>state.have){flash('Не вистачає '+fmt(short-state.have)+' ₴.');return;}
+  if(!confirmBuy){confirmBuy=true;render();setTimeout(function(){if(confirmBuy){confirmBuy=false;render();}},5000);return;}
+  confirmBuy=false;var from=pctOf(c);
+  state.have-=short;c.funded=c.price;c.done=true;
+  logPush({k:'buy',id:sel,dh:-short,df:short,label:'Куплено «'+c.title+'»'+(short?' (доплата '+fmt(short)+' ₴)':'')});
+  animFrom={id:sel,pct:from,pour:false};render();persist();
+}
+function reopen(){var c=state.cards[sel];if(!c)return;c.done=false;render();persist();}
+function undoLast(){
+  var e=state.log.pop();if(!e)return;
+  state.have-=e.dh;
+  var c=e.id&&state.cards[e.id];
+  if(c){c.funded=Math.max(0,c.funded-(e.df||0));if(e.k==='buy')c.done=false;}
+  render();persist();
+}
+function flash(t){var n=document.getElementById('notice');if(!n)return;n.textContent=t;n.style.color='#c4301f';setTimeout(function(){if(n){n.style.color='';}},2500);}
 
-  function toggleDone(id) {
-    var c = state.cards[id];
-    if (c.done) { c.done = false; c.funded = 0; } else { c.done = true; c.funded = c.price; }
-    render(); persist();
+/* ---------- svg parts ---------- */
+var BODY='M34 16V32Q34 40 22 46Q10 52 10 66V130Q10 142 22 142H78Q90 142 90 130V66Q90 52 78 46Q66 40 66 32V16Z';
+function topY(p){return 140-88*p/100;}
+function jarSvg(w,pct,target,fl){
+  fl=fl||FL[0];
+  var k='j'+(uid++),h2=Math.round(w*1.5);
+  var el=svgEl('<svg width="'+w+'" height="'+h2+'" viewBox="0 0 100 150" style="overflow:visible;flex:none" aria-hidden="true"><defs><clipPath id="'+k+'"><path d="'+BODY+'"/></clipPath></defs>'
+   +'<path d="'+BODY+'" fill="#fde8d8" fill-opacity=".55"/><g clip-path="url(#'+k+')"><rect class="m" x="0" width="100" height="150" fill="'+fl.milk+'"/><rect class="l" x="10" width="9" height="150" fill="'+fl.l+'"/><rect class="r" x="81" width="9" height="150" fill="'+fl.r+'"/><rect class="cr" x="0" width="100" height="6" fill="'+fl.cr+'"/><ellipse class="me" cx="50" rx="46" ry="3" fill="#fffaf0" stroke="#e8d9a8" stroke-width="1"/></g>'
+   +'<line class="tg" x1="2" x2="98" stroke="#ff5a36" stroke-width="2.4" stroke-dasharray="5 4" style="display:none"/>'
+   +'<path d="'+BODY+'" fill="none" stroke="#2a1810" stroke-width="3" stroke-linejoin="round"/><path d="M31 32H69" stroke="#2a1810" stroke-width="2"/>'
+   +'<rect x="29" y="5" width="42" height="13" rx="4" fill="#ff5a36" stroke="#2a1810" stroke-width="3"/><path d="M38 8V15M46 8V15M54 8V15M62 8V15" stroke="#ffffff66" stroke-width="2" stroke-linecap="round"/>'
+   +'<path d="M19 70V122" stroke="#fff" stroke-opacity=".9" stroke-width="4" stroke-linecap="round"/><path d="M27 52Q19 56 18 62" stroke="#fff" stroke-opacity=".9" stroke-width="3" fill="none" stroke-linecap="round"/></svg>');
+  function q(c){return el.querySelector('.'+c);}
+  function set(p,t){
+    var y=topY(p),vis=p>0.2?'':'none';
+    ['m','l','r'].forEach(function(c){q(c).setAttribute('y',y);q(c).style.display=vis;});
+    q('cr').setAttribute('y',y);q('cr').style.display=vis;
+    q('me').setAttribute('cy',y);q('me').style.display=vis;
+    var tg=q('tg');
+    if(t==null){tg.style.display='none';}else{var ty=topY(t);tg.setAttribute('y1',ty);tg.setAttribute('y2',ty);tg.style.display='';}
   }
-  function move(id, dir) {
-    var i = state.order.indexOf(id), j = i + dir;
-    if (j < 0 || j >= state.order.length) return;
-    state.order.splice(i, 1);
-    state.order.splice(j, 0, id);
-    render(id); persist();
-  }
-  function payday() {
-    var amt = Number(state.payAmount);
-    if (!(amt > 0)) return;
-    var left = amt, parts = [];
-    for (var i = 0; i < state.order.length && left > 0; i++) {
-      var id = state.order[i], c = state.cards[id];
-      if (c.done) continue;
-      var need = c.price - c.funded;
-      if (need <= 0) { c.done = true; continue; }
-      var give = Math.min(need, left);
-      c.funded += give; left -= give;
-      parts.push({ t: c.title, a: give });
-      if (c.funded >= c.price) c.done = true;
-    }
-    state.paydays.push({ n: state.paydays.length + 1, amount: amt, parts: parts, left: left });
-    render(); persist();
-  }
-  function addCard(title, price, big) {
-    var p = Number(price);
-    if (!title.trim() || !(p > 0)) return;
-    var id = 'c' + Date.now();
-    state.cards[id] = { title: title.trim(), price: p, pre: '', funded: 0, done: false, note: '', big: !!big };
-    state.order.push(id);
-    render(id); persist();
-  }
+  set(pct,target);
+  return {el:el,set:set};
+}
+function pitcher(level){
+  var k='p'+(uid++),top=164-110*level/100;
+  var P='M40 30H120L112 150Q111 160 101 160H59Q49 160 48 150Z';
+  return svgEl('<svg viewBox="0 0 170 170" width="150" height="150" aria-hidden="true"><defs><clipPath id="'+k+'"><path d="'+P+'"/></clipPath></defs><path d="'+P+'" fill="#fde8d8"/><g clip-path="url(#'+k+')"><rect x="30" y="'+top+'" width="110" height="120" fill="#fff"/><ellipse cx="80" cy="'+top+'" rx="50" ry="4" fill="#fffaf0"/></g><path d="'+P+'" fill="none" stroke="#2a1810" stroke-width="3.5"/><path d="M40 30Q20 28 14 14L44 20" fill="#fde8d8" stroke="#2a1810" stroke-width="3.5" stroke-linejoin="round"/><path d="M120 44Q152 44 150 80Q148 110 116 112" fill="none" stroke="#2a1810" stroke-width="5"/><path d="M52 52V120" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-opacity=".9"/></svg>');
+}
+function tween(jr,from,to,target,ms){
+  if(reduce||from===to){jr.set(to,target);return;}
+  var t0=null;
+  function step(t){if(t0==null)t0=t;var k=Math.min(1,(t-t0)/ms);var e=1-Math.pow(1-k,3);jr.set(from+(to-from)*e,k<1?null:target);if(k<1)requestAnimationFrame(step);}
+  jr.set(from,null);requestAnimationFrame(step);
+}
 
-  function entryRow(id, c) {
-    var amtIn = h('input', { class: 'field', type: 'number', inputmode: 'decimal', min: '1', placeholder: 'Сума, UAH', 'aria-label': 'Скільки вже витрачено на ' + c.title });
-    var addBtn = h('button', { class: 'btn', type: 'button', text: '+ Витрачено', onclick: function () {
-      var a = Number(amtIn.value);
-      if (!(a > 0)) return;
-      c.funded += a; (c.log = c.log || []).push(a);
-      if (c.funded >= c.price && !c.done) { c.done = true; c.autoDone = true; }
-      render(id); persist();
-    } });
-    var last = c.log && c.log.length ? c.log[c.log.length - 1] : 0;
-    var undo = last ? h('button', { class: 'btn undo', type: 'button', text: 'Скасувати +' + fmt(last), onclick: function () {
-      var a = c.log.pop(); c.funded = Math.max(0, c.funded - a);
-      if (c.autoDone && c.funded < c.price) { c.done = false; c.autoDone = false; }
-      render(id); persist();
-    } }) : null;
-    return h('div', { class: 'entry' }, h('div', { class: 'entry-row' }, amtIn, addBtn), undo);
+/* ---------- ui ---------- */
+function haveBlock(){
+  var inp=h('input',{type:'text',inputmode:'numeric',value:fmt(state.have),'aria-label':'Маю зараз, гривень'});
+  inp.addEventListener('focus',function(){inp.value=String(Math.round(state.have));inp.select();});
+  function commit(){var v=Math.round(num(inp.value));if(v<0)v=0;if(v!==Math.round(state.have)){var d=v-state.have;state.have=v;logPush({k:'have',dh:d,label:'«Маю зараз» змінено на '+fmt(v)+' ₴'});persist();render();}else inp.value=fmt(state.have);}
+  function fit(){inp.style.width=(Math.max(3,inp.value.length)+0.6)+'ch';}fit();inp.addEventListener('input',fit);
+  inp.addEventListener('blur',commit);inp.addEventListener('keydown',function(e){if(e.key==='Enter')inp.blur();});
+  var a=h('input',{class:'field',type:'text',inputmode:'numeric',placeholder:'Сума, ₴','aria-label':'Сума, яку додати або відняти',value:hAmt});
+  a.addEventListener('input',function(){hAmt=a.value;});
+  var dl=daysLeft();
+  return h('section',{class:'have','aria-label':'Маю зараз'},
+    h('div',{class:'row'},h('span',{text:'МАЮ ЗАРАЗ'}),h('span',{text:'до '+endLabel()+' · '+dl+' '+dayWord(dl)})),
+    h('div',{class:'big'},inp,h('span',{text:'₴'})),
+    h('div',{class:'adj'},a,
+      h('button',{class:'btn sq',type:'button','aria-label':'Відняти суму',text:'−',onclick:function(){adjustHave(-Math.round(num(a.value)));}}),
+      h('button',{class:'btn sq pri',type:'button','aria-label':'Додати суму',text:'+',onclick:function(){adjustHave(Math.round(num(a.value)));}})));
+}
+function sceneBlock(c){
+  var lvl=Math.max(12,Math.min(100,state.have/50000*100));
+  var sc=h('div',{class:'scene'});
+  var pit=h('div',{class:'pit'});pit.append(pitcher(lvl));
+  var tag=h('div',{class:'tag'},'Маю ',h('b',{text:fmt(state.have)}));
+  var jr=jarSvg(150,pctOf(c),null,flOf(c));
+  var jw=h('div',{class:'jar'});jw.append(jr.el);
+  var st=svgEl('<svg class="st" viewBox="0 0 340 340" aria-hidden="true"><path d="M196 118C236 134 256 150 256 200V214" fill="none" stroke="#2a1810" stroke-width="13" stroke-linecap="round"/><path d="M196 118C236 134 256 150 256 200V214" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path class="fl" d="M196 118C236 134 256 150 256 200V214" fill="none" stroke="#e8d9a8" stroke-width="3" stroke-linecap="round"/></svg>');
+  sc.append(pit,tag,st,jw);
+  var tgt=function(){var a=Math.min(amt,cap(c));return c.done||a<=0?null:Math.min(100,(c.funded+a)/c.price*100);};
+  if(animFrom&&animFrom.id===sel){
+    var f=animFrom;animFrom=null;
+    if(f.pour){sc.classList.add('pouring');setTimeout(function(){sc.classList.remove('pouring');},900);}
+    tween(jr,f.pct,pctOf(c),tgt(),700);
+  }else jr.set(pctOf(c),tgt());
+  sc._jr=jr;sc._tgt=tgt;
+  return sc;
+}
+function statusEl(c){
+  if(c.done)return h('div',{class:'ok',text:'✓ Куплено'});
+  var r=rem(c);
+  if(r<=state.have)return h('div',{class:'ok',text:r?'✓ Можу докласти решту: '+fmt(r)+' ₴':'✓ Банка повна, можна купувати'});
+  return h('div',{class:'no',text:'Не вистачає '+fmt(r-state.have)+' ₴'});
+}
+function selectedBlock(c){
+  var sc=sceneBlock(c);
+  var info=h('div',{class:'info'},h('div',{class:'n',text:c.title}),
+    h('div',{class:'s',text:flOf(c).name+' · накопичено '+fmt(c.funded)+' з '+fmt(c.price)+' ₴ · '+Math.round(pctOf(c))+'%'}),
+    statusEl(c),c.note?h('div',{class:'note',text:c.note}):null);
+  if(c.done){
+    return [sc,info,h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:'Відкрити знову',onclick:reopen}),h('button',{class:'btn',type:'button',text:'Змінити',onclick:function(){editSheet(sel);}}))];
   }
-
-  function front(id, idx, flip) {
-    var c = state.cards[id], t = tierOf(c.price), nid = nextId();
-    var pct = Math.min(100, Math.round(c.funded / c.price * 100));
-    var chip = c.done ? h('span', { class: 'chip done', text: 'Закрито' }) : (id === nid ? h('span', { class: 'chip now', text: 'Зараз у черзі' }) : h('span', { class: 'chip', text: 'У черзі' }));
-    return h('div', { class: 'face front' },
-      h('div', { class: 'top' }, h('span', { class: 'num', text: '№ ' + String(idx + 1).padStart(2, '0') }), h('span', { class: 'rarity', text: t.name })),
-      h('div', { class: 'art' },
-        h('span', { class: 'ghost', text: String(idx + 1) }),
-        h('div', { class: 'price' }, h('span', { class: 'pre', text: c.pre || '' }), h('span', { class: 'amt', text: fmt(c.price) }), h('span', { class: 'cur', text: 'UAH' }))),
-      h('h3', { class: 'title' + (c.done ? ' struck' : ''), text: c.title }),
-      h('div', { class: 'note', text: c.note || '' }),
-      h('div', null, chip),
-      h('div', { class: 'bar' }, h('i', { style: { width: pct + '%' } })),
-      h('div', { class: 'saved', text: 'Накопичено ' + fmt(c.funded) + ' з ' + fmt(c.price) + (c.funded < c.price ? ' · лишилось ' + fmt(c.price - c.funded) : '') }),
-      entryRow(id, c),
-      h('div', { class: 'actions' },
-        h('button', { class: 'btn', type: 'button', text: 'Пояснити', onclick: flip }),
-        h('button', { class: 'btn' + (c.done ? '' : ' primary'), type: 'button', text: c.done ? 'Відкрити знову' : 'Закрити', onclick: function () { toggleDone(id); } })),
-      c.done ? h('div', { class: 'stamp', text: 'Закрито' }) : null);
+  var inp=h('input',{class:'field',type:'text',inputmode:'numeric',value:String(amt),'aria-label':'Скільки лити, гривень'});
+  var pour=h('button',{class:'btn pri',type:'button',onclick:doPour});
+  var take=h('button',{class:'btn',type:'button',onclick:doTake});
+  function upd(){
+    pour.textContent='Лити '+fmt(Math.min(amt,Math.max(cap(c),0))||amt)+' ₴';
+    take.textContent='Забрати '+fmt(Math.min(amt,Math.floor(c.funded))||amt)+' ₴';
+    sc._jr.set(pctOf(c),sc._tgt());
   }
-
-  var PALETTE = ['#98a2b8', '#58a6ff', '#b784ff', '#58e29a', '#ffc247', '#ff8a4c', '#ff6b6b', '#ff8ad8'];
-  function swatches(id, c) {
-    var box = h('div', { class: 'swatches', role: 'group', 'aria-label': 'Колір картки' });
-    PALETTE.forEach(function (col, i) {
-      var on = (c.color || PALETTE[0]) === col;
-      var b = h('button', { type: 'button', class: 'sw' + (on ? ' on' : ''), 'aria-label': 'Колір ' + (i + 1), 'aria-pressed': String(on) });
-      b.style.setProperty('--sw', col);
-      b.addEventListener('click', function () {
-        c.color = col;
-        var sl = b.closest('.slot'); if (sl) sl.style.setProperty('--c', col);
-        Array.prototype.forEach.call(box.children, function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
-        b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
-        persist();
-      });
-      box.append(b);
-    });
-    return box;
-  }
-
-  function back(id, idx, flip) {
-    var c = state.cards[id];
-    var note = h('textarea', { class: 'field', id: 'note-' + id, rows: '5', 'aria-label': 'Пояснення' });
-    note.value = c.note || '';
-    note.addEventListener('input', function () { c.note = note.value; var fe = note.closest('.card').querySelector('.front .note'); if (fe) fe.textContent = note.value; persist(); });
-    var price = h('input', { class: 'field', id: 'price-' + id, type: 'number', inputmode: 'numeric', min: '1', step: '100' });
-    price.value = String(c.price);
-    price.addEventListener('input', function () { var p = Number(price.value); if (p > 0) { c.price = p; if (c.funded > p) c.funded = p; persist(); } });
-    var bigBox = h('input', { type: 'checkbox' });
-    bigBox.checked = !!c.big;
-    bigBox.addEventListener('change', function () { c.big = bigBox.checked; persist(); });
-    return h('div', { class: 'face back' },
-      h('div', { class: 'top' }, h('span', { class: 'num', text: '№ ' + String(idx + 1).padStart(2, '0') }), h('span', { class: 'rarity', text: 'Звороти картки' })),
-      h('h3', { text: c.title }),
-      h('div', { class: 'col' }, h('label', { for: 'note-' + id, text: 'Пояснення' }), note),
-      h('div', null, h('label', { for: 'price-' + id, text: 'Ціна, UAH' }), price),
-      h('div', null, h('label', { text: 'Колір картки' }), swatches(id, c)),
-      h('label', { class: 'bigchk' }, bigBox, ' Велика ціль (показувати на сторінці «Великі цілі»)'),
-      h('div', { class: 'actions' },
-        h('button', { class: 'btn primary done-btn', type: 'button', text: 'Готово', onclick: function () { render(); persist(); } })),
-      h('div', { class: 'hint', text: 'Зміни зберігаються одразу. Клацни по картці, щоб повернути.' }));
-  }
-
-  function tilt(el) {
-    if (reduce) return;
-    el.addEventListener('pointermove', function (e) {
-      var card = el.firstChild;
-      if (card.classList.contains('flipped')) return;
-      var r = el.getBoundingClientRect();
-      var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      el.style.setProperty('--mx', (x * 100).toFixed(0) + '%');
-      el.style.setProperty('--my', (y * 100).toFixed(0) + '%');
-      card.style.transform = 'rotateY(' + ((x - 0.5) * 10).toFixed(1) + 'deg) rotateX(' + (-(y - 0.5) * 8).toFixed(1) + 'deg)';
-    });
-    el.addEventListener('pointerleave', function () {
-      var card = el.firstChild;
-      if (!card.classList.contains('flipped')) card.style.transform = '';
-    });
-  }
-
-  function slot(id, idx) {
-    var c = state.cards[id], t = tierOf(c.price);
-    var card = h('div', { class: 'card' });
-    var wrap = h('div', { class: 'tilt' }, card);
-    function flip() {
-      card.style.transform = '';
-      card.classList.toggle('flipped');
-    }
-    card.append(front(id, idx, flip), back(id, idx, flip));
-        tilt(wrap);
-    wrap.addEventListener('click', function (e) {
-      if (dragMoved) return;
-      if (e.target.closest('input,textarea,button,a,label,.sw')) return;
-      flip();
-    });
-    var sl = h('div', { class: 'slot t-' + t.key + (c.done ? ' done-card' : ''), 'data-id': id }, wrap);
-    if (c.color) sl.style.setProperty('--c', c.color);
-    return sl;
-  }
-
-  function addSlot() {
-    var title = h('input', { class: 'field', id: 'add-title', type: 'text', placeholder: 'Назва картки', 'aria-label': 'Назва нової картки' });
-    var price = h('input', { class: 'field', id: 'add-price', type: 'number', inputmode: 'numeric', placeholder: 'Ціна, UAH', min: '1', 'aria-label': 'Ціна нової картки' });
-    return h('div', { class: 'slot add' },
-      h('div', { class: 'tilt' },
-        h('div', { class: 'card' },
-          h('div', { class: 'face front' },
-            h('h3', { text: 'Нова картка' }),
-            h('div', { class: 'saved', text: 'Потрапить в кінець черги. Пересунеш її, перетягнувши.' }),
-            title, price,
-            h('button', { class: 'btn primary', type: 'button', text: 'Додати в чергу', onclick: function () { addCard(title.value, price.value); } })))));
-  }
-
-  function render(focusId) {
-    var app = document.getElementById('app');
-    var oldDeck = document.getElementById('deck');
-    var sl = oldDeck ? oldDeck.scrollLeft : 0;
-    var t = totals(), nid = nextId();
-    var pct = t.total ? Math.round(t.saved / t.total * 100) : 0;
-    var nextCard = nid ? state.cards[nid] : null;
-
-    var payInput = h('input', { class: 'field', id: 'pay-amount', type: 'number', inputmode: 'numeric', min: '1', step: '500' });
-    payInput.value = String(state.payAmount);
-    payInput.addEventListener('input', function () { state.payAmount = Number(payInput.value); persist(); });
-    var log = h('ul', { class: 'log', 'aria-live': 'polite' });
-    state.paydays.slice(-3).reverse().forEach(function (p) {
-      var txt = p.parts.map(function (x) { return x.t + ' +' + fmt(x.a); }).join(', ');
-      log.append(h('li', null, h('b', { text: 'Зарплата ' + p.n + ' · ' + fmt(p.amount) + ' UAH. ' }), txt || 'Усе вже закрито.', p.left > 0 ? ' Лишилось без картки: ' + fmt(p.left) + '.' : ''));
-    });
-
-    var deck = h('div', { class: 'deck', id: 'deck', tabindex: '0', 'aria-label': 'Колода карток' });
-    state.order.forEach(function (id, i) { deck.append(slot(id, i)); });
-    deck.append(addSlot());
-
-    var tabs = h('div', { class: 'tabs', role: 'tablist' },
-      h('button', { type: 'button', role: 'tab', class: 'tab' + (view === 'deck' ? ' on' : ''), 'aria-selected': String(view === 'deck'), text: 'Колода', onclick: function () { view = 'deck'; render(); } }),
-      h('button', { type: 'button', role: 'tab', class: 'tab' + (view === 'big' ? ' on' : ''), 'aria-selected': String(view === 'big'), text: 'Великі цілі', onclick: function () { view = 'big'; render(); } }));
-    if (view === 'big') {
-      app.replaceChildren(h('div', { class: 'wrap' },
-        h('div', { class: 'eyebrow', text: 'Довгі накопичення' }),
-        h('h1', null, 'Великі ', h('span', { class: 'foil', text: 'цілі' })),
-        tabs, budgetBlock(), viewBig(), h('div', { class: 'notice', id: 'notice', role: 'status' }), signOutLink()));
-      if (conflict) showConflict();
-      return;
-    }
-    var root = h('div', { class: 'wrap' },
-      h('div', { class: 'eyebrow', text: 'Черга за пріоритетом' }),
-      h('h1', null, 'Моя ', h('span', { class: 'foil', text: 'колода' })),
-      tabs,
-      budgetBlock(),
-      h('p', { class: 'lead', text: 'Кожні вільні гроші йдуть у першу незакриту картку. Одна картка закривається повністю, потім наступна.' }),
-      h('div', { class: 'tiles' },
-        h('div', { class: 'tile' }, h('div', { class: 'k', text: 'Закрито карток' }), h('div', { class: 'v' }, String(t.closed), h('small', { text: ' з ' + t.count }))),
-        h('div', { class: 'tile' }, h('div', { class: 'k', text: 'Накопичено, UAH' }), h('div', { class: 'v' }, fmt(t.saved), h('small', { text: ' з ' + fmt(t.total) }))),
-        h('div', { class: 'tile now' }, h('div', { class: 'k', text: 'Зараз у черзі' }), h('div', { class: 'v', text: nextCard ? nextCard.title : 'Усе закрито' }))),
-      h('div', { class: 'total', role: 'img', 'aria-label': 'Накопичено ' + pct + ' відсотків' }, h('i', { style: { width: pct + '%' } })),
-      h('div', { class: 'pay' },
-        h('div', { class: 'grow' }, h('label', { for: 'pay-amount', text: 'Вільні гроші з цієї зарплати, UAH' }), payInput),
-        h('button', { class: 'go', type: 'button', text: 'Зарплата прийшла', onclick: payday }),
-        log),
-      h('div', { class: 'deckbar' },
-        h('h2', { text: 'Колода' }),
-        h('div', { class: 'nav' },
-          h('button', { class: 'btn', type: 'button', text: 'Назад', onclick: function () { scrollDeck(-1); } }),
-          h('button', { class: 'btn', type: 'button', text: 'Далі', onclick: function () { scrollDeck(1); } }))),
-      deck,
-      h('div', { class: 'notice', id: 'notice', role: 'status' }),
-      signOutLink());
-
-    app.replaceChildren(root);
-    if (conflict) showConflict();
-    enableDrag(deck);
-    deck.scrollLeft = sl;
-    if (focusId) {
-      var target = deck.querySelector('[data-id="' + focusId + '"]');
-      if (target) target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
-    }
-  }
-
-  var dragState = null;
-  function enableDrag(deck) {
-    function slotsList() { return Array.prototype.filter.call(deck.children, function (n) { return n.getAttribute('data-id'); }); }
-    deck.addEventListener('pointerdown', function (e) {
-      if (e.button > 0) return;
-      var sl = e.target.closest('.slot[data-id]');
-      if (!sl || e.target.closest('input,textarea,button,a,label,.sw')) return;
-      dragState = { sl: sl, id: sl.getAttribute('data-id'), x: e.clientX, y: e.clientY, sx: deck.scrollLeft, px: e.clientX, pid: e.pointerId, touch: e.pointerType === 'touch', on: false };
-      if (dragState.touch) { var d0 = dragState; d0.timer = setTimeout(function () { if (dragState === d0 && !d0.on) begin(); }, 380); }
-    });
-    function begin() {
-      var d = dragState; d.on = true; dragMoved = true;
-      d.list = slotsList(); d.from = d.list.indexOf(d.sl); d.to = d.from;
-      var r0 = d.list[0].getBoundingClientRect(), r1 = d.list.length > 1 ? d.list[1].getBoundingClientRect() : r0;
-      d.step = d.list.length > 1 ? r1.left - r0.left : r0.width + 22;
-      d.centers = d.list.map(function (n) { var r = n.getBoundingClientRect(); return r.left + r.width / 2; });
-      d.sl.classList.add('dragging');
-      deck.classList.add('dragging-deck');
-      deck.style.scrollSnapType = 'none';
-      (function loop() {
-        if (dragState !== d || !d.on) return;
-        var r = deck.getBoundingClientRect();
-        if (d.px < r.left + 70) deck.scrollLeft -= 14; else if (d.px > r.right - 70) deck.scrollLeft += 14;
-        update();
-        requestAnimationFrame(loop);
-      })();
-    }
-    function update() {
-      var d = dragState; if (!d || !d.on) return;
-      var sd = deck.scrollLeft - d.sx;
-      d.sl.style.transform = 'translateX(' + ((d.px - d.x) + sd) + 'px) scale(1.03)';
-      var c = d.centers[d.from] + (d.px - d.x), best = d.from, bd = Infinity;
-      d.centers.forEach(function (cx, i) { var dist = Math.abs(c - (cx - sd)); if (dist < bd) { bd = dist; best = i; } });
-      d.to = best;
-      d.list.forEach(function (n, i) {
-        if (i === d.from) return;
-        var tx = 0;
-        if (d.from < d.to && i > d.from && i <= d.to) tx = -d.step;
-        else if (d.from > d.to && i >= d.to && i < d.from) tx = d.step;
-        n.style.transform = tx ? 'translateX(' + tx + 'px)' : '';
-      });
-    }
-    window.addEventListener('pointermove', function (e) {
-      var d = dragState; if (!d) return;
-      d.px = e.clientX;
-      if (!d.on) {
-        var moved = Math.max(Math.abs(e.clientX - d.x), Math.abs(e.clientY - d.y));
-        if (d.touch) { if (moved > 10) { clearTimeout(d.timer); dragState = null; } }
-        else if (moved > 6) begin();
-      } else update();
-    });
-    function finish() {
-      var d = dragState; if (!d) return;
-      clearTimeout(d.timer); dragState = null;
-      if (!d.on) return;
-      deck.style.scrollSnapType = '';
-      if (d.to !== d.from) {
-        state.order.splice(d.from, 1); state.order.splice(d.to, 0, d.id);
-        persist(); render(d.id);
-      } else render();
-      setTimeout(function () { dragMoved = false; }, 60);
-    }
-    window.addEventListener('pointerup', finish);
-    window.addEventListener('pointercancel', finish);
-    document.addEventListener('touchmove', function (e) { if (dragState && dragState.on) e.preventDefault(); }, { passive: false });
-  }
-
-  function signOutLink() {
-    if (!(sb && user)) return null;
-    return h('button', { class: 'tab', type: 'button', text: 'Вийти', onclick: function () { flush().then(function () { return sb.auth.signOut(); }).then(function () { location.reload(); }); } });
-  }
-  function plural(n, a, b, c) { var m = n % 100, k = n % 10; return (m >= 11 && m <= 14) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; }
-  var MONTHS_G = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
-  function budgetBlock() {
-    var now = new Date(), last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), left = last - now.getDate();
-    var inp = h('input', { class: 'field', id: 'budget', type: 'number', inputmode: 'numeric', min: '0', step: '500', placeholder: 'Сума, UAH', 'aria-label': 'Бюджет на місяць, UAH' });
-    if (state.budget) inp.value = String(state.budget);
-    inp.addEventListener('input', function () { state.budget = Number(inp.value) || 0; persist(); });
-    var pct = Math.round(now.getDate() / last * 100);
-    return h('div', { class: 'budget' },
-      h('div', { class: 'grow' }, h('label', { for: 'budget', text: 'Бюджет на місяць' }), inp),
-      h('div', { class: 'days' },
-        h('div', { class: 'dn', text: String(left) }),
-        h('div', { class: 'dl', text: left === 0 ? 'сьогодні останній день' : plural(left, 'день', 'дні', 'днів') + ' до ' + last + ' ' + MONTHS_G[now.getMonth()] })),
-      h('div', { class: 'mbar', role: 'img', 'aria-label': 'Місяць минув на ' + pct + ' відсотків' }, h('i', { style: { width: pct + '%' } })));
-  }
-  function viewBig() {
-    var ids = state.order.filter(function (id) { return state.cards[id].big; });
-    var tot = 0, got = 0;
-    ids.forEach(function (id) { var c = state.cards[id]; tot += c.price; got += Math.min(c.funded, c.price); });
-    var title = h('input', { class: 'field', type: 'text', placeholder: 'Назва великої цілі', 'aria-label': 'Назва великої цілі' });
-    var price = h('input', { class: 'field', type: 'number', inputmode: 'numeric', min: '1', placeholder: 'Сума, UAH', 'aria-label': 'Сума великої цілі' });
-    var rows = ids.map(function (id) {
-      var c = state.cards[id], pct = Math.min(100, Math.round(c.funded / c.price * 100));
-      var row = h('div', { class: 'brow' + (c.done ? ' bdone' : '') },
-        h('div', { class: 'bhead' }, h('div', { class: 'bt', text: c.title }), c.done ? h('span', { class: 'chip done', text: 'Закрито' }) : null),
-        h('div', { class: 'bsum' }, h('span', { class: 'bg', text: fmt(c.funded) }), h('span', { class: 'bp', text: ' з ' + fmt(c.price) + ' UAH' })),
-        h('div', { class: 'bar' }, h('i', { style: { width: pct + '%' } })),
-        h('div', { class: 'saved', text: c.funded < c.price ? 'Лишилось ' + fmt(c.price - c.funded) + ' · ' + pct + '%' : 'Зібрано' }),
-        c.note ? h('div', { class: 'note bnote', text: c.note }) : null,
-        entryRow(id, c));
-      if (c.color) row.style.setProperty('--c', c.color);
-      return row;
-    });
-    return h('div', null,
-      h('p', { class: 'lead', text: 'Великі суми, які треба збирати довго. Познач картку як «Велика ціль» на її звороті, або додай нову нижче.' }),
-      h('div', { class: 'tiles' },
-        h('div', { class: 'tile' }, h('div', { class: 'k', text: 'Зібрано на великі цілі' }), h('div', { class: 'v' }, fmt(got), h('small', { text: ' з ' + fmt(tot) }))),
-        h('div', { class: 'tile' }, h('div', { class: 'k', text: 'Великих цілей' }), h('div', { class: 'v', text: String(ids.length) }))),
-      h('div', { class: 'blist' }, rows.length ? rows : h('div', { class: 'lead', text: 'Поки жодної.' })),
-      h('div', { class: 'pay' },
-        h('div', { class: 'grow' }, h('label', { text: 'Нова велика ціль' }), title), h('div', { class: 'grow' }, h('label', { text: 'Сума' }), price),
-        h('button', { class: 'go', type: 'button', text: 'Додати', onclick: function () { addCard(title.value, price.value, true); } })));
-  }
-
-  function scrollDeck(dir) {
-    var d = document.getElementById('deck');
-    var s = d && d.querySelector('.slot');
-    if (!d || !s) return;
-    d.scrollBy({ left: dir * (s.getBoundingClientRect().width + 22), behavior: reduce ? 'auto' : 'smooth' });
-  }
-
-  window.addEventListener('keydown', function (e) {
-    var tg = e.target && e.target.tagName;
-    if (e.key === 'Escape') { render(); persist(); return; }
-    if (tg === 'INPUT' || tg === 'TEXTAREA') return;
-    if (e.key === 'ArrowRight') scrollDeck(1);
-    if (e.key === 'ArrowLeft') scrollDeck(-1);
+  inp.addEventListener('input',function(){amt=Math.max(0,Math.round(num(inp.value)));upd();});
+  upd();
+  var short=rem(c),can=short<=state.have;
+  var buy=h('button',{class:'btn'+(confirmBuy?' pri':''),type:'button',onclick:doBuy,text:confirmBuy?'Підтвердити: «Маю» '+fmt(state.have)+' → '+fmt(state.have-short)+' ₴':'Купив'});
+  if(!can)buy.setAttribute('aria-disabled','true');
+  return [sc,info,
+    amtRow(c,inp,upd),
+    h('div',{class:'acts'},pour,take),
+    h('div',{class:'acts'},buy,h('button',{class:'btn',type:'button',text:'Змінити',onclick:function(){editSheet(sel);}}))];
+}
+function amtRow(c,inp,upd){
+  var cp=Math.max(cap(c),0);
+  var row=h('div',{class:'chips'});
+  [1000,5000,10000].forEach(function(v){row.append(h('button',{class:'chip',type:'button',text:fmt(v),onclick:function(){amt=v;inp.value=String(v);upd();}}));});
+  row.append(h('button',{class:'chip',type:'button',text:'Все',onclick:function(){var v=Math.max(cp,0)||Math.floor(c.funded);amt=v;inp.value=String(v);upd();}}));
+  return h('div',{style:'display:flex;flex-direction:column;gap:8px'},inp,row);
+}
+function miniJar(id){
+  var c=state.cards[id];
+  var jr=jarSvg(56,pctOf(c),null,flOf(c));
+  var ok=c.done||rem(c)<=state.have;
+  var b=h('button',{class:'mj'+(id===sel?' on':'')+(c.done?' done':''),type:'button','data-id':id,'aria-pressed':String(id===sel),'aria-label':c.title+', '+Math.round(pctOf(c))+'%'});
+  var d=h('i',{class:'d',style:'background:'+(c.done?'#8a6a55':ok?'#177a54':'#c4301f')});
+  b.append(jr.el,h('span',{text:c.title}),d);
+  return b;
+}
+function strip(list){
+  var box=h('div',{class:'strip',role:'list','aria-label':'Банки'});
+  list.forEach(function(id){box.append(miniJar(id));});
+  box.append(h('button',{class:'mj add',type:'button','aria-label':'Нова банка',text:'+',onclick:function(){editSheet(null);}}));
+  enableDrag(box,list);
+  return box;
+}
+function enableDrag(box,list){
+  var d=null;
+  function items(){return [].filter.call(box.children,function(n){return n.getAttribute('data-id');});}
+  box.addEventListener('pointerdown',function(e){
+    var t=e.target.closest('.mj');if(!t||!t.getAttribute('data-id'))return;
+    d={el:t,x0:e.clientX,id:e.pointerId,touch:e.pointerType!=='mouse',on:false,moved:false,timer:null,dx:0};
+    if(d.touch){var dd=d;dd.timer=setTimeout(function(){if(d===dd&&!dd.on)begin();},380);}
   });
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
-  window.addEventListener('pagehide', function () { flush(); });
-
-  boot();
-  if (window.claude && typeof window.claude.use === 'function') {
-    window.claude.use('artifact').then(function (c) { artifactCap = c; }).catch(function () {});
+  function begin(){
+    d.on=true;d.el.classList.add('drag');try{d.el.setPointerCapture(d.id);}catch(e){}
+    box.style.scrollSnapType='none';
+    d.centers=items().map(function(n){var r=n.getBoundingClientRect();return r.left+r.width/2;});
+    d.start=items().indexOf(d.el);d.sl=box.scrollLeft;
   }
+  box.addEventListener('pointermove',function(e){
+    if(!d)return;
+    var dx=e.clientX-d.x0;
+    if(!d.on){if(!d.touch&&Math.abs(dx)>6)begin();else if(d.touch&&Math.abs(dx)>8){clearTimeout(d.timer);d=null;}return;}
+    e.preventDefault();d.moved=true;d.dx=dx;
+    d.el.style.transform='translateX('+(dx+(box.scrollLeft-d.sl))+'px)';
+    var r=box.getBoundingClientRect();
+    if(e.clientX>r.right-40)box.scrollLeft+=10;else if(e.clientX<r.left+40)box.scrollLeft-=10;
+  });
+  box.addEventListener('touchmove',function(e){if(d&&d.on)e.preventDefault();},{passive:false});
+  function end(){
+    if(!d)return;clearTimeout(d.timer);
+    var dd=d;d=null;
+    box.style.scrollSnapType='';
+    if(!dd.on)return;
+    dd.el.classList.remove('drag');dd.el.style.transform='';
+    var cx=dd.centers[dd.start]+dd.dx+(box.scrollLeft-dd.sl),best=dd.start,bd=1e9;
+    dd.centers.forEach(function(c,i){var dist=Math.abs(c-cx);if(dist<bd){bd=dist;best=i;}});
+    if(dd.moved){
+      if(best!==dd.start){
+        var nl=list.slice();var mv=nl.splice(dd.start,1)[0];nl.splice(best,0,mv);
+        var pos=[];state.order.forEach(function(id,i){if(list.indexOf(id)>=0)pos.push(i);});
+        pos.forEach(function(p,i){state.order[p]=nl[i];});
+        persist();
+      }
+      suppress=true;setTimeout(function(){suppress=false;},50);render();
+    }
+  }
+  box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+}
+var suppress=false;
+function pick(id){if(suppress)return;sel=id;confirmBuy=false;render();}
+
+function editSheet(id){
+  var c=id?state.cards[id]:{title:'',price:'',note:'',big:view==='big',funded:0,done:false};
+  var title=h('input',{class:'field',id:'e-t',value:c.title,type:'text',autocomplete:'off'});
+  var price=h('input',{class:'field',id:'e-p',value:c.price?String(c.price):'',type:'text',inputmode:'numeric'});
+  var note=h('textarea',{class:'field',id:'e-n'});note.value=c.note||'';
+  var big=h('input',{type:'checkbox',id:'e-b'});big.checked=!!c.big;
+  var err=h('div',{class:'no',role:'alert'});
+  var armed=false,flv=c.flavor||FLK[state.order.length%FLK.length];
+  var sw=h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'});
+  FL.forEach(function(f){var b=h('button',{type:'button','aria-label':f.name,'aria-pressed':String(f.k===flv),title:f.name,style:'width:44px;height:44px;border-radius:14px;cursor:pointer;background:'+f.milk+';border:3px solid '+(f.k===flv?'#2a1810':'#dcb99a')});b.addEventListener('click',function(){flv=f.k;[].forEach.call(sw.children,function(x){x.style.borderColor='#dcb99a';x.setAttribute('aria-pressed','false');});b.style.borderColor='#2a1810';b.setAttribute('aria-pressed','true');fn.textContent=f.name;});sw.append(b);});
+  var fn=h('div',{style:'font-size:12px;color:#8a6a55;font-weight:700',text:(FL.filter(function(f){return f.k===flv;})[0]||FL[0]).name});
+  function close(){scrim.remove();document.removeEventListener('keydown',onKey);}
+  function onKey(e){if(e.key==='Escape')close();}
+  function save(){
+    var t=title.value.trim(),p=Math.round(num(price.value));
+    if(!t){err.textContent='Впиши назву.';title.focus();return;}
+    if(!(p>0)){err.textContent='Впиши ціну більше нуля.';price.focus();return;}
+    if(id){var x=state.cards[id];x.title=t;x.price=p;x.note=note.value;x.big=big.checked;x.flavor=flv;if(x.funded>p){state.have+=x.funded-p;x.funded=p;}}
+    else{var nid='c'+Date.now().toString(36);state.cards[nid]={title:t,price:p,pre:'',funded:0,done:false,note:note.value,big:big.checked,flavor:flv};state.order.push(nid);id=nid;}
+    view=state.cards[id].big?'big':'deck';sel=id;close();render();persist();
+  }
+  var del=id?h('button',{class:'btn',type:'button',text:'Видалити',onclick:function(){
+    if(!armed){armed=true;del.textContent='Точно видалити? Гроші з банки повернуться в «Маю»';del.classList.add('pri');return;}
+    var x=state.cards[id];if(!x.done)state.have+=x.funded;
+    delete state.cards[id];state.order=state.order.filter(function(k){return k!==id;});
+    state.log=state.log.filter(function(e){return e.id!==id;});sel=null;close();render();persist();}}):null;
+  var scrim=h('div',{class:'scrim',onclick:function(e){if(e.target===scrim)close();}},
+    h('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':id?'Змінити банку':'Нова банка'},
+      h('h2',{text:id?'Змінити банку':'Нова банка'}),
+      h('div',null,h('label',{for:'e-t',text:'Назва'}),title),
+      h('div',null,h('label',{for:'e-p',text:'Ціна, ₴'}),price),
+      h('div',null,h('label',{for:'e-n',text:'Нотатка'}),note),
+      h('div',null,h('label',{text:'Смак молока'}),sw,fn),
+      h('label',{class:'chk',for:'e-b'},big,'Велика ціль (сторінка «Цілі»)'),
+      err,
+      h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:'Зберегти',onclick:save}),h('button',{class:'btn',type:'button',text:'Скасувати',onclick:close})),
+      del));
+  document.body.append(scrim);document.addEventListener('keydown',onKey);title.focus();
+}
+
+function render(){
+  var app=document.getElementById('app');
+  var list=ids();
+  if(!sel||!state.cards[sel]||list.indexOf(sel)<0)sel=list[0]||null;
+  var top=h('div',{class:'top'},h('h1',{text:'Level Up'}),
+    h('div',{class:'tabs',role:'tablist'},
+      h('button',{class:'tab'+(view==='deck'?' on':''),type:'button',role:'tab','aria-selected':String(view==='deck'),text:'Колода',onclick:function(){view='deck';sel=null;confirmBuy=false;render();}}),
+      h('button',{class:'tab'+(view==='big'?' on':''),type:'button',role:'tab','aria-selected':String(view==='big'),text:'Цілі',onclick:function(){view='big';sel=null;confirmBuy=false;render();}})));
+  var main=sel?selectedBlock(state.cards[sel]):h('div',{class:'empty',text:'Тут поки немає банок. Натисни «+» нижче.'});
+  var last=state.log[state.log.length-1];
+  var undo=last?h('div',{class:'undo'},last.label+' · ',h('button',{type:'button',text:'Скасувати',onclick:undoLast})):null;
+  var wrap=h('div',{class:'wrap'},top,haveBlock(),main,strip(list),undo,h('div',{class:'notice',id:'notice',role:'status'}),
+    user?h('button',{class:'link',type:'button',text:'Вийти ('+(user.email||'')+')',onclick:function(){sb.auth.signOut().then(function(){user=null;cloudReady=false;showGate();});}}):null);
+  wrap.querySelector('.strip').addEventListener('click',function(e){var t=e.target.closest('.mj');if(t&&t.getAttribute('data-id'))pick(t.getAttribute('data-id'));});
+  var keep=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('aria-label');
+  app.replaceChildren(wrap);
+  if(keep){var again2=app.querySelector('[aria-label="'+keep.replace(/"/g,'')+'"]');if(again2&&again2.tagName==='BUTTON')again2.focus({preventScroll:true});}
+  var cur=wrap.querySelector('.mj.on');if(cur&&cur.scrollIntoView){var s=wrap.querySelector('.strip');s.scrollLeft=Math.max(0,cur.offsetLeft-s.clientWidth/2+cur.clientWidth/2);}
+}
+window.addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flush();});
+boot();
 })();
 </script>
 </body>
